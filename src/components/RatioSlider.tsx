@@ -3,7 +3,7 @@ import { formatRatio, ratioAtPosition, ratioColour, ratioHue, sliderPosition } f
 // Built from ratioHue so the track matches the dot, the number and the graph exactly.
 const TRACK_BACKGROUND = `linear-gradient(90deg, ${Array.from({ length: 21 }, (_, i) => {
   const hue = ratioHue(ratioAtPosition(i / 20))
-  return `hsl(${hue.toFixed(0)} 75% 55% / ${hue > 100 ? 0.65 : 0.55}) ${i * 5}%`
+  return `hsl(${hue.toFixed(0)} 85% 55% / 0.85) ${i * 5}%`
 }).join(', ')})`
 
 interface Props {
