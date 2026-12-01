@@ -416,12 +416,12 @@ a {
   opacity: 0.9;
 }
 
-/* Stacked PRs: a plain container holding slightly smaller cards. */
+/* Stacked PRs: a plain container holding slightly smaller cards. Subgrid puts each card on its own row of the
+   column grid, so a stack of N lines up exactly with N cards alongside it. */
 .stack {
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
   padding: 6px;
   border-radius: 15px;
   background: color-mix(in srgb, var(--bg-raised) 70%, transparent);
