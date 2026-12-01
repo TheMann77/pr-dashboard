@@ -39,7 +39,7 @@ export function Header({ data, now, updatedAt, loading, error, onRefresh, onSign
         <div className={`status-line ${error ? 'has-error' : ''}`}>
           <span className={`live-dot ${loading ? 'busy' : ''}`} />
           {error ? (
-            <span title={error}>refresh failed</span>
+            <span title={error}>{/rate limit/i.test(error) ? 'rate limited · retrying' : 'refresh failed'}</span>
           ) : (
             <span>{updatedAt ? `updated ${relativeTime(updatedAt.toISOString(), now)}` : 'loading…'}</span>
           )}

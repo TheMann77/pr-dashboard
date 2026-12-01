@@ -123,7 +123,7 @@ a {
   height: calc(34px * 1.1);
   font-size: 15px;
   line-height: 1.15;
-  padding-bottom: var(--multi-nudge, 3px);
+  padding-bottom: var(--multi-nudge, 2px);
 }
 
 .header-centre {
