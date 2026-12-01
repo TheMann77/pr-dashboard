@@ -56,6 +56,7 @@ export interface PullRequest {
   updatedAt: string
   reviewDecision: ReviewDecision
   ci: CiState
+  inMergeQueue: boolean
   reviews: Review[]
   threads: Thread[]
   comments: Comment[]

@@ -453,6 +453,9 @@ a {
 .status-responses {
   --s: var(--violet);
 }
+.status-queued {
+  --s: var(--orange);
+}
 .status-ready {
   --s: var(--green);
 }

@@ -29,11 +29,12 @@ Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) i
 
 ### My open PRs (first match wins)
 1. **Draft** – `isDraft`.
-2. **Comments to address** (action) – any of:
+2. **Queued** (orange) – in the merge queue (`isInMergeQueue`, from the summary query so it's always fresh).
+3. **Comments to address** (action) – any of:
    - an unresolved review thread whose last comment is by someone else and isn't reacted to by me;
    - a top-level comment from someone else, or a COMMENTED/CHANGES_REQUESTED review body from someone else, with no later top-level comment from me and no reaction from me. Review bodies are ignored when there are inline threads from the same reviewer within 2 hours (they're tracked per thread) or the reviewer has approved since.
-3. **Ready** – approved (`reviewDecision = APPROVED`) and nothing outstanding.
-4. **Waiting on review** (dimmed) – everything else.
+4. **Ready** – approved (`reviewDecision = APPROVED`) and nothing outstanding.
+5. **Waiting on review** (dimmed) – everything else.
 
 ### Others' open, non-draft PRs (release and dependabot PRs included)
 - **Available to review** – no submitted review by me or anyone else (other than the author or a bot).

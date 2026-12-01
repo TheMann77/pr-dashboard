@@ -17,6 +17,7 @@ function pr(overrides: Partial<PullRequest> = {}): PullRequest {
     updatedAt: '2026-11-01T00:00:00Z',
     reviewDecision: 'REVIEW_REQUIRED',
     ci: 'success',
+    inMergeQueue: false,
     reviews: [],
     threads: [],
     comments: [],
@@ -71,6 +72,10 @@ describe('myPrStatus', () => {
     expect(myPrStatus(mine({ comments: [c('bob', t(1)), c(ME, t(2))] }), ME)).toBe('waiting')
     expect(myPrStatus(mine({ reviews: [review('bob', 'CHANGES_REQUESTED', t(1), 'please fix')] }), ME)).toBe('toAddress')
     expect(myPrStatus(mine({ reviews: [review('bob', 'COMMENTED', t(1), 'hmm', [{ user: ME, createdAt: t(2) }])] }), ME)).toBe('waiting')
+  })
+
+  it('is queued when in the merge queue, even with comments outstanding', () => {
+    expect(myPrStatus(mine({ inMergeQueue: true, comments: [c('bob', t(1))] }), ME)).toBe('queued')
   })
 
   it('ignores approval bodies and empty review bodies', () => {

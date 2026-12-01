@@ -3,12 +3,13 @@ import { toMs } from './dates'
 
 const SUMMARY_WINDOW_MS = 2 * 60 * 60 * 1000
 
-export type MyStatus = 'draft' | 'toAddress' | 'ready' | 'waiting'
+export type MyStatus = 'draft' | 'queued' | 'toAddress' | 'ready' | 'waiting'
 export type OtherStatus = 'available' | 'reviewed' | 'responses' | 'awaiting'
 export type Emphasis = 'action' | 'normal' | 'dim'
 
 export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
   draft: 'Draft',
+  queued: 'Queued',
   toAddress: 'Comments to address',
   ready: 'Ready',
   waiting: 'Waiting on review',
@@ -78,6 +79,7 @@ export function hasUnaddressedComments(pr: PullRequest, me: string): boolean {
 
 export function myPrStatus(pr: PullRequest, me: string): MyStatus {
   if (pr.isDraft) return 'draft'
+  if (pr.inMergeQueue) return 'queued'
   if (hasUnaddressedComments(pr, me)) return 'toAddress'
   if (isApproved(pr)) return 'ready'
   return 'waiting'
