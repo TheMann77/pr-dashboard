@@ -43,9 +43,8 @@ Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) i
   - a reply by someone else, after `mySeenAt`, in a thread I commented in;
   - a top-level comment by the author after `mySeenAt`;
   - a reaction by someone else, after `mySeenAt`, on one of my comments or reviews;
-  - a thread I commented in that was resolved by someone else, where I've had no activity since my latest comment in that thread;
   - my review re-requested after `mySeenAt`.
-  - New commits alone do not count.
+  - New commits alone, or someone resolving one of my threads, do not count.
 - **Reviewed, awaiting response** (dimmed) – otherwise.
 
 ### CI

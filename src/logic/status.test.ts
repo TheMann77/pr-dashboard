@@ -150,15 +150,9 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(p, ME)).toBe('responses')
   })
 
-  it('detects my threads resolved by someone else, until I re-review', () => {
+  it('does not treat a thread resolved by someone else as a response', () => {
     const resolved = { isResolved: true, resolvedBy: 'alice' }
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([], resolved)] }), ME)).toBe('responses')
-    expect(
-      otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2)), review(ME, 'APPROVED', t(5))], threads: [myThread([], resolved)] }), ME),
-    ).toBe('awaiting')
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([], { isResolved: true, resolvedBy: ME })] }), ME)).toBe(
-      'awaiting',
-    )
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([], resolved)] }), ME)).toBe('awaiting')
   })
 
   it('detects author top-level comments and re-requests after my review', () => {

@@ -107,8 +107,6 @@ export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
     const mine = thread.comments.filter((c) => c.author === me)
     if (mine.length === 0) continue
     if (thread.comments.some((c) => c.author !== me && !c.isBot && isNew(c.createdAt))) return 'responses'
-    const myLatestInThread = Math.max(...mine.map(commentTime))
-    if (thread.isResolved && thread.resolvedBy && thread.resolvedBy !== me && myLatestInThread >= mySeenAt) return 'responses'
   }
 
   if (pr.comments.some((c) => c.author === pr.author && isNew(c.createdAt))) return 'responses'
