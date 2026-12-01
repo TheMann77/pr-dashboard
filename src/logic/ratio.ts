@@ -16,11 +16,16 @@ export function sliderPosition(ratio: number | null): number {
 
 export const NEUTRAL_COLOUR = '#9aa0a6'
 
-/** Hue 0..140: green at 1, amber at 0.5/2, red at ≤0.25/≥4. */
+/** Hue: green (140) at 1, orange (30) at 0.5/2, red (0) at ≤0.25/≥4. Linear in log2 within each half. */
 export function ratioHue(ratio: number): number {
   if (ratio <= 0 || ratio === Infinity) return 0
   const t = Math.min(Math.abs(Math.log2(ratio)) / 2, 1)
-  return 140 * (1 - t)
+  return t <= 0.5 ? 140 - 220 * t : 60 * (1 - t)
+}
+
+/** Inverse of sliderPosition: the ratio at position 0..1 on the slider. */
+export function ratioAtPosition(position: number): number {
+  return 2 ** ((position - 0.5) * 4)
 }
 
 export function ratioColour(ratio: number | null): string {

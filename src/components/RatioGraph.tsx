@@ -1,4 +1,4 @@
-import { ratioColour, sliderPosition } from '../logic/ratio'
+import { ratioAtPosition, ratioColour, sliderPosition } from '../logic/ratio'
 
 type Point = { x: number; y: number }
 
@@ -39,7 +39,7 @@ export function RatioGraph({ history }: { history: (number | null)[] }) {
         {/* Horizontal, so each part of the line takes the colour of the slider track directly above it. */}
         <linearGradient id="ratio-graph-colour" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
           {GRADIENT_STOPS.map((x) => (
-            <stop key={x} offset={`${x}%`} stopColor={ratioColour(2 ** ((x / 100 - 0.5) * 4))} />
+            <stop key={x} offset={`${x}%`} stopColor={ratioColour(ratioAtPosition(x / 100))} />
           ))}
         </linearGradient>
       </defs>

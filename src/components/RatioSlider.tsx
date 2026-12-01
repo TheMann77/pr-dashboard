@@ -1,4 +1,10 @@
-import { formatRatio, ratioColour, sliderPosition } from '../logic/ratio'
+import { formatRatio, ratioAtPosition, ratioColour, ratioHue, sliderPosition } from '../logic/ratio'
+
+// Built from ratioHue so the track matches the dot, the number and the graph exactly.
+const TRACK_BACKGROUND = `linear-gradient(90deg, ${Array.from({ length: 21 }, (_, i) => {
+  const hue = ratioHue(ratioAtPosition(i / 20))
+  return `hsl(${hue.toFixed(0)} 75% 55% / ${hue > 100 ? 0.65 : 0.55}) ${i * 5}%`
+}).join(', ')})`
 
 interface Props {
   ratio: number | null
@@ -27,7 +33,7 @@ export function RatioSlider({ ratio, reviewed, raised, days }: Props) {
           {reviewed} reviewed · {raised} raised · last {days} working days
         </span>
       </div>
-      <div className="ratio-track">
+      <div className="ratio-track" style={{ background: TRACK_BACKGROUND }}>
         {TICKS.map((t) => (
           <div key={t.at} className="ratio-tick" style={{ left: `${t.at * 100}%` }}>
             <span>{t.label}</span>

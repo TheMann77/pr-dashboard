@@ -62,8 +62,8 @@ describe('ratio', () => {
 
   it('colours green at 1 and red at the extremes', () => {
     expect(ratioHue(1)).toBe(140)
-    expect(ratioHue(2)).toBe(70)
-    expect(ratioHue(0.5)).toBe(70)
+    expect(ratioHue(2)).toBe(30)
+    expect(ratioHue(0.5)).toBe(30)
     expect(ratioHue(4)).toBe(0)
     expect(ratioHue(0)).toBe(0)
   })

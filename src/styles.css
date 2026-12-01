@@ -200,14 +200,6 @@ a {
   position: relative;
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    hsl(0 70% 55% / 0.55),
-    hsl(70 80% 55% / 0.55) 25%,
-    hsl(140 70% 50% / 0.65) 50%,
-    hsl(70 80% 55% / 0.55) 75%,
-    hsl(0 70% 55% / 0.55)
-  );
 }
 .ratio-tick {
   position: absolute;

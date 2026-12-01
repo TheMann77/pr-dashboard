@@ -15,7 +15,7 @@ Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/
 - **Top right:** all-time PRs raised (open non-draft + merged) and all-time PRs reviewed (others' PRs with at least one review submitted by me).
 - **Ratio slider:** reviewed ÷ raised over the last 5 working days (today plus the 4 previous weekdays).
   - Log scale: position = 0.5 + log2(r)/4, clamped to 0..1, so 0.5 → 25%, 1 → 50%, 2 → 75%.
-  - Colour hue goes from green (r = 1) to amber (r = 0.5 or 2) to red (r ≤ 0.25 or ≥ 4).
+  - Colour hue goes from green (r = 1) through yellow to orange (r = 0.5 or 2) to red (r ≤ 0.25 or ≥ 4). The track, dot, number and history graph all use the same scale.
   - Edge cases: raised = 0 and reviewed > 0 shows ∞ at the right; both = 0 shows "–" in neutral grey at the centre.
 - **Columns:** my PRs on the left, others' PRs on the right. The split follows the slider position, clamped to 20–80%.
 - **Ratio history:** a faint line drawn behind the columns using the slider's horizontal scale. Now is at the top, flowing out of the slider dot, and each earlier working day is further down, back to 20 working days ago at the bottom. Each point is the rolling 5-working-day ratio at the end of that day. Days with nothing raised or reviewed leave a gap.
