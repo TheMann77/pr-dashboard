@@ -2,6 +2,8 @@ import { ratioColour, sliderPosition } from '../logic/ratio'
 
 type Point = { x: number; y: number }
 
+const GRADIENT_STOPS = Array.from({ length: 21 }, (_, i) => i * 5)
+
 // Catmull-Rom spline through the points as cubic Béziers.
 function smoothPath(pts: Point[]): string {
   let d = `M ${pts[0].x} ${pts[0].y}`
@@ -34,8 +36,11 @@ export function RatioGraph({ history }: { history: (number | null)[] }) {
   return (
     <svg className="ratio-graph" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
       <defs>
-        <linearGradient id="ratio-graph-colour" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-          {points.map((p, i) => p && <stop key={i} offset={`${p.y}%`} stopColor={ratioColour(p.r)} />)}
+        {/* Horizontal, so each part of the line takes the colour of the slider track directly above it. */}
+        <linearGradient id="ratio-graph-colour" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
+          {GRADIENT_STOPS.map((x) => (
+            <stop key={x} offset={`${x}%`} stopColor={ratioColour(2 ** ((x / 100 - 0.5) * 4))} />
+          ))}
         </linearGradient>
       </defs>
       {[25, 50, 75].map((x) => (
