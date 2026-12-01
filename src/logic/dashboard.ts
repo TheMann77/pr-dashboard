@@ -1,8 +1,8 @@
 import type { DashboardConfig } from '../config'
 import type { PullRequest, RawDashboard } from '../types'
-import { toMs, workingWindowStart } from './dates'
+import { inactivity, toMs, workingWindowStart, type Inactivity } from './dates'
+import { ratioHistory, windowCounts } from './history'
 import { buildLeaderboard, type LeaderboardEntry } from './leaderboard'
-import { computeRatio } from './ratio'
 import { emphasisOf, myPrStatus, otherPrStatus, type Emphasis, type MyStatus, type OtherStatus } from './status'
 import { highestTicket, parseTitle } from './tickets'
 
@@ -12,6 +12,7 @@ export interface Card {
   title: string
   status: MyStatus | OtherStatus
   emphasis: Emphasis
+  inactivity: Inactivity
 }
 
 export interface Dashboard {
@@ -20,6 +21,8 @@ export interface Dashboard {
   latestPrs: { repo: string; number: number | null }[]
   allTime: { raised: number; reviewed: number }
   window: { start: Date; raised: number; reviewed: number; ratio: number | null }
+  // Rolling ratio now (index 0) and at the end of each previous working day.
+  ratioHistory: (number | null)[]
   myCards: Card[]
   otherCards: Card[]
   leaderboard: LeaderboardEntry[]
@@ -36,10 +39,7 @@ function sortCards(cards: Card[]): Card[] {
 export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfig): Dashboard {
   const { me } = raw
   const start = workingWindowStart(now, cfg.ratioWindowWorkingDays)
-  const inWindow = (iso: string) => toMs(iso) >= start.getTime()
-
-  const raised = raw.myRecentPrs.filter((p) => !p.isDraft && p.state !== 'CLOSED' && inWindow(p.createdAt)).length
-  const reviewed = raw.reviewedPrs.filter((p) => p.myReviewTimes.some(inWindow)).length
+  const window = windowCounts(raw.myRecentPrs, raw.reviewedPrs, start, Infinity)
 
   const ignored = new Set(cfg.ignoredUsers)
   const toCard = (pr: PullRequest, status: MyStatus | OtherStatus): Card => ({
@@ -47,6 +47,7 @@ export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfi
     ...parseTitle(pr.title, cfg.ticketPrefix),
     status,
     emphasis: emphasisOf(status),
+    inactivity: inactivity(pr.updatedAt, now, cfg.inactivityDays),
   })
 
   const myCards = raw.openPrs.filter((pr) => pr.author === me).map((pr) => toCard(pr, myPrStatus(pr, me)))
@@ -62,7 +63,8 @@ export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfi
     ),
     latestPrs: raw.repoLatest.map((r) => ({ repo: r.repo, number: r.latestPr })),
     allTime: raw.allTime,
-    window: { start, raised, reviewed, ratio: computeRatio(reviewed, raised) },
+    window: { start, ...window },
+    ratioHistory: ratioHistory(raw.myRecentPrs, raw.reviewedPrs, now, cfg.ratioWindowWorkingDays, cfg.ratioHistoryWorkingDays),
     myCards: sortCards(myCards),
     otherCards: sortCards(otherCards),
     leaderboard: buildLeaderboard(raw.reviewedPrs, me, now, cfg),

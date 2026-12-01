@@ -26,7 +26,8 @@ export function useDashboard(token: string, onAuthError: () => void) {
     try {
       me.current ??= await fetchViewer(token)
       const now = new Date()
-      const raw = await fetchDashboard(token, me.current, workingWindowStart(now, config.ratioWindowWorkingDays), config)
+      const historyStart = workingWindowStart(now, config.ratioWindowWorkingDays + config.ratioHistoryWorkingDays)
+      const raw = await fetchDashboard(token, me.current, historyStart, config)
       setState({ data: buildDashboard(raw, now, config), loading: false, updatedAt: now })
     } catch (e) {
       if (e instanceof GitHubAuthError) onAuthError()

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { config } from '../config'
-import { workingDaysSince, workingWindowStart } from './dates'
+import { inactivity, workingDaysSince, workingWindowStart } from './dates'
+import { ratioHistory } from './history'
 import { buildLeaderboard } from './leaderboard'
 import { columnSplit, computeRatio, ratioHue, sliderPosition } from './ratio'
 import { highestTicket, parseTitle } from './tickets'
@@ -21,6 +22,24 @@ describe('dates', () => {
     expect(workingDaysSince(new Date(2026, 10, 30, 9), MON)).toBe(0)
     expect(workingDaysSince(new Date(2026, 10, 27, 9), MON)).toBe(1)
     expect(workingDaysSince(new Date(2026, 10, 23, 9), MON)).toBe(5)
+  })
+
+  it('colours inactivity by working days', () => {
+    const t = { amber: 3, red: 5 }
+    expect(inactivity(new Date(2026, 10, 26, 9).toISOString(), MON, t)).toBe('ok')
+    expect(inactivity(new Date(2026, 10, 25, 9).toISOString(), MON, t)).toBe('amber')
+    expect(inactivity(new Date(2026, 10, 23, 9).toISOString(), MON, t)).toBe('red')
+  })
+})
+
+describe('ratio history', () => {
+  it('computes the rolling ratio now and at the end of each previous working day', () => {
+    const at = (day: number) => new Date(2026, 10, day, 12).toISOString()
+    const pr = (day: number, state: 'OPEN' | 'CLOSED' = 'OPEN') => ({ isDraft: false, state, createdAt: at(day) })
+    const myPrs = [pr(30), pr(25), pr(20), pr(26, 'CLOSED')]
+    const reviewed = [23, 26, 30].map((d) => ({ author: 'x', authorIsBot: false, myReviewTimes: [at(d)] }))
+    // Now: Tue 24 onwards → 2/2. End of Fri 27: Mon 23–Fri 27 → 2/1. End of Thu 26: Fri 20–Thu 26 → 2/2.
+    expect(ratioHistory(myPrs, reviewed, MON, 5, 2)).toEqual([1, 2, 1])
   })
 })
 

@@ -13,6 +13,10 @@ export interface DashboardConfig {
   defaultCategory: Category
   thresholds: Record<Category, Thresholds>
   ratioWindowWorkingDays: number
+  // How far back the background ratio graph goes.
+  ratioHistoryWorkingDays: number
+  // Working days without activity before a card's time turns amber/red.
+  inactivityDays: { amber: number; red: number }
   refreshMs: number
   splitClamp: [number, number]
 }
@@ -43,6 +47,8 @@ export const config: DashboardConfig = {
     nonDev: { green: 10, amber: 20 },
   },
   ratioWindowWorkingDays: 5,
+  ratioHistoryWorkingDays: 20,
+  inactivityDays: { amber: 3, red: 5 },
   refreshMs: 60 * 1000,
   splitClamp: [0.2, 0.8],
 }

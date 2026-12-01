@@ -267,6 +267,49 @@ a {
   min-height: 0;
   transition: grid-template-columns 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+/* Background ratio history. Starts at the slider track's centre (ratio padding + grid gap + half the track). */
+.ratio-graph {
+  --rg-top: 30px;
+  position: absolute;
+  top: calc(-1 * var(--rg-top));
+  left: 0;
+  width: 100%;
+  height: calc(100% + var(--rg-top));
+  overflow: visible;
+  pointer-events: none;
+}
+.rg-guide,
+.rg-week {
+  stroke: rgba(255, 255, 255, 0.04);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+}
+.rg-week {
+  stroke: rgba(255, 255, 255, 0.03);
+}
+.rg-glow,
+.rg-line {
+  fill: none;
+  stroke: url(#ratio-graph-colour);
+  stroke-linecap: round;
+}
+.rg-glow {
+  stroke-width: 12;
+  opacity: 0.07;
+}
+.rg-line {
+  stroke-width: 2;
+  opacity: 0.45;
+}
+.rg-dot {
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
+.rg-dot.now {
+  display: none;
+}
 .divider {
   position: absolute;
   top: -12px;
@@ -277,6 +320,8 @@ a {
   transition: left 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .column {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -440,6 +485,13 @@ a {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.meta.inactivity-amber {
+  color: var(--amber);
+}
+.meta.inactivity-red {
+  color: var(--red);
+  font-weight: 600;
+}
 .author {
   font-size: 11.5px;
   color: var(--text-2);
@@ -490,6 +542,15 @@ a {
   background: var(--bg-raised);
   border: 1px solid var(--border);
   overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.15s,
+    border-color 0.2s;
+}
+.lb-item:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--h) 45%, var(--border));
 }
 .lb-item::after {
   content: '';

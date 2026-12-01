@@ -63,7 +63,7 @@ export function mapCi(state: string | undefined): CiState {
   }
 }
 
-export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): PullRequest {
+export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt'> {
   const ignored = new Set(ignoredUsers)
   const keep = (a: Actor): a is { login: string } => !isBot(a) && !ignored.has(a!.login)
   const keepIncludingBots = (a: Actor): a is { login: string } => !!a && !ignored.has(a.login)
@@ -180,10 +180,10 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
     openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci }) => {
       const key = `${repo}#${number}`
       const cached = cache.get(key)
-      if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci }
+      if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci, updatedAt }
       const [owner, name] = repo.split('/')
       const data = await graphql<{ repository: { pullRequest: RawPr } }>(token, PR_DETAIL_QUERY, { owner, name, number })
-      const pr = mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci)
+      const pr = { ...mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci), updatedAt }
       cache.set(key, { updatedAt, fetchedAt, pr })
       return pr
     })

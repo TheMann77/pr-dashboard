@@ -18,7 +18,8 @@ Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/
   - Colour hue goes from green (r = 1) to amber (r = 0.5 or 2) to red (r ≤ 0.25 or ≥ 4).
   - Edge cases: raised = 0 and reviewed > 0 shows ∞ at the right; both = 0 shows "–" in neutral grey at the centre.
 - **Columns:** my PRs on the left, others' PRs on the right. The split follows the slider position, clamped to 20–80%.
-- **Bottom – "Due to review":** for each person, working days since my last review of one of their PRs, sorted with the longest first. Colours use per-category thresholds (green ≤ g, amber ≤ a, red beyond):
+- **Ratio history:** a faint line drawn behind the columns using the slider's horizontal scale. Now is at the top, flowing out of the slider dot, and each earlier working day is further down, back to 20 working days ago at the bottom. Each point is the rolling 5-working-day ratio at the end of that day. Days with nothing raised or reviewed leave a gap.
+- **Bottom – "Due to review":** for each person, working days since my last review of one of their PRs, sorted with the longest first. Clicking a person opens their open PRs (in the configured repos) in a GitHub search. Colours use per-category thresholds (green ≤ g, amber ≤ a, red beyond):
   - team devs 2/4
   - other devs 5/10
   - non-devs 10/20
@@ -53,13 +54,13 @@ Shown on every card from the last commit's `statusCheckRollup` (fetched in the s
 - orange spinner for PENDING/EXPECTED
 
 ## Cards
-Each card shows the ticket number, PR title (without the ticket prefix), status chip, CI icon and raised time (small). Others' cards also show the author. Action cards have a thick accent left border, a tint and a glow. Other cards have a thin status-tinted border all round. Dimmed cards are faded. Cards are sorted action → normal → dimmed, then newest first.
+Each card shows the ticket number, PR title (without the ticket prefix), status chip, CI icon and raised time (small). Clicking a card opens the PR. The raised time turns amber after 3 working days with no activity on the PR and red after 5 (activity = the PR's `updatedAt`, which reactions don't bump). Others' cards also show the author. Action cards have a thick accent left border, a tint and a glow. Other cards have a thin status-tinted border all round. Dimmed cards are faded. Cards are sorted action → normal → dimmed, then newest first.
 
 ## Data fetching
 1. One summary query (aliases):
    - per repo: latest 50 PRs (for the ticket/PR numbers) and open PRs (light fields);
    - search counts for the all-time stats;
-   - searches for my PRs created in the window and the PRs I've reviewed (for the ratio and the leaderboard).
+   - searches for my PRs created in the last 25 working days and the PRs I've reviewed (for the ratio, its history and the leaderboard).
 2. A detail query per open PR (in parallel) for threads, comments, reactions and timeline, kept small (about 7 GraphQL points each).
    - Details are cached in `localStorage`, so they survive page reloads. They're refetched when the PR's `updatedAt` changes.
    - Reactions don't bump `updatedAt`, so PRs where reactions matter are also re-checked on a timer: every 5 minutes for my PRs, and every 30 minutes for others' PRs I've reviewed or commented on.
@@ -68,7 +69,7 @@ Each card shows the ticket number, PR title (without the ticket prefix), status 
    - If GitHub reports the rate limit is used up, refreshes pause until its reset time, and the header shows when they'll resume. Details fetched before the failure are still saved.
 
 ## Future (supported by static hosting)
-Expandable sections and a rolling ratio graph can both be computed client-side from GitHub history.
+Expandable sections can be computed client-side from GitHub history.
 
 ## Testing
-Pure logic (`src/logic/*`: dates, ratio, statuses, leaderboard, tickets) is unit-tested with Vitest using fixtures.
+Pure logic (`src/logic/*`: dates, ratio and its history, statuses, leaderboard, tickets) is unit-tested with Vitest using fixtures.

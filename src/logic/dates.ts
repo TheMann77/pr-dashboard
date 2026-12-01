@@ -9,7 +9,7 @@ export function isWeekday(d: Date): boolean {
   return day !== 0 && day !== 6
 }
 
-function addDays(d: Date, n: number): Date {
+export function addDays(d: Date, n: number): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 }
 
@@ -49,3 +49,11 @@ export function relativeTime(iso: string, now: Date): string {
 }
 
 export const toMs = (iso: string) => Date.parse(iso)
+
+export type Inactivity = 'ok' | 'amber' | 'red'
+
+/** Colour level for working days without any activity on a PR. */
+export function inactivity(lastActivity: string, now: Date, { amber, red }: { amber: number; red: number }): Inactivity {
+  const days = workingDaysSince(new Date(lastActivity), now)
+  return days >= red ? 'red' : days >= amber ? 'amber' : 'ok'
+}

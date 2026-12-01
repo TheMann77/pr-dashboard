@@ -13,6 +13,7 @@ const pr = (overrides: Partial<PullRequest> = {}): PullRequest => ({
   authorIsBot: false,
   isDraft: false,
   createdAt: '',
+  updatedAt: '',
   reviewDecision: null,
   ci: 'none',
   reviews: [],

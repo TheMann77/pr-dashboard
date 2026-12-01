@@ -44,7 +44,12 @@ function PrCard({ card, now, showAuthor }: { card: Card; now: Date; showAuthor?:
       <div className="card-bottom">
         <span className="chip">{STATUS_LABEL[card.status]}</span>
         <span className="spacer" />
-        <span className="meta">{relativeTime(pr.createdAt, now)}</span>
+        <span
+          className={`meta inactivity-${card.inactivity}`}
+          title={`Raised ${relativeTime(pr.createdAt, now)} · last activity ${relativeTime(pr.updatedAt, now)}`}
+        >
+          {relativeTime(pr.createdAt, now)}
+        </span>
       </div>
     </a>
   )

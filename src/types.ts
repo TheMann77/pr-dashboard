@@ -52,6 +52,8 @@ export interface PullRequest {
   authorIsBot: boolean
   isDraft: boolean
   createdAt: string
+  // Last activity of any kind (comments, reviews, commits, CI...). Reactions don't count.
+  updatedAt: string
   reviewDecision: ReviewDecision
   ci: CiState
   reviews: Review[]

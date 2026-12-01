@@ -4,6 +4,7 @@ import { Header } from './components/Header'
 import { useDashboard, useNow } from './components/hooks'
 import { Leaderboard } from './components/Leaderboard'
 import { PrColumn } from './components/PrColumn'
+import { RatioGraph } from './components/RatioGraph'
 import { RatioSlider } from './components/RatioSlider'
 import { TokenGate } from './components/TokenGate'
 import { clearDetailCache } from './github/detailCache'
@@ -51,11 +52,12 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         days={config.ratioWindowWorkingDays}
       />
       <main className="columns" style={{ gridTemplateColumns: `${split}% ${100 - split}%` }}>
+        <RatioGraph history={data?.ratioHistory ?? []} />
         <PrColumn title="My PRs" cards={data?.myCards ?? []} now={now} />
         <div className="divider" style={{ left: `${split}%` }} />
         <PrColumn title="Others' PRs" cards={data?.otherCards ?? []} now={now} showAuthor />
       </main>
-      <Leaderboard entries={data?.leaderboard ?? []} />
+      <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} />
     </div>
   )
 }

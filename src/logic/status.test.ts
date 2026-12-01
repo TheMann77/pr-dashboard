@@ -14,6 +14,7 @@ function pr(overrides: Partial<PullRequest> = {}): PullRequest {
     authorIsBot: false,
     isDraft: false,
     createdAt: '2026-11-01T00:00:00Z',
+    updatedAt: '2026-11-01T00:00:00Z',
     reviewDecision: 'REVIEW_REQUIRED',
     ci: 'success',
     reviews: [],
