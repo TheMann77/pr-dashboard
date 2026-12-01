@@ -24,7 +24,7 @@ Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/
   - non-devs 10/20
 
 ## Statuses
-Bots and ignored users (e.g. `yiddisherkop`) are ignored everywhere.
+Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) inline review threads count towards "Comments to address" on my PRs; bot review summaries, bot top-level comments and bot reviews are otherwise ignored.
 
 ### My open PRs (first match wins)
 1. **Draft** – `isDraft`.
@@ -36,7 +36,8 @@ Bots and ignored users (e.g. `yiddisherkop`) are ignored everywhere.
 
 ### Others' open, non-draft PRs (release and dependabot PRs included)
 - `mySeenAt` = the latest of my review submissions and my comments on the PR.
-- **Available to review** – no submitted review by me.
+- **Available to review** – no submitted review by me or anyone else (other than the author or a bot).
+- **Reviewed** (dimmed) – no submitted review by me, but someone else has reviewed it.
 - **Responses to my review** (action) – any of:
   - a reply by someone else, after `mySeenAt`, in a thread I commented in;
   - a top-level comment by the author after `mySeenAt`;
@@ -47,19 +48,21 @@ Bots and ignored users (e.g. `yiddisherkop`) are ignored everywhere.
 - **Reviewed, awaiting response** (dimmed) – otherwise.
 
 ### CI
-Shown on every card from the last commit's `statusCheckRollup`:
+Shown on every card from the last commit's `statusCheckRollup` (fetched in the summary query):
 - red ❗ for FAILURE/ERROR
 - orange spinner for PENDING/EXPECTED
 
 ## Cards
-Each card shows the ticket number, PR title (without the ticket prefix), status chip, CI icon and raised time (small). Others' cards also show the author. Action cards glow with an accent; dimmed cards are faded. Cards are sorted action → normal → dimmed, then newest first.
+Each card shows the ticket number, PR title (without the ticket prefix), status chip, CI icon and raised time (small). Others' cards also show the author. Action cards have a thick accent left border, a tint and a glow. Other cards have a thin status-tinted border all round. Dimmed cards are faded. Cards are sorted action → normal → dimmed, then newest first.
 
 ## Data fetching
 1. One summary query (aliases):
    - per repo: latest 50 PRs (for the ticket/PR numbers) and open PRs (light fields);
    - search counts for the all-time stats;
    - searches for my PRs created in the window and the PRs I've reviewed (for the ratio and the leaderboard).
-2. A detail query per open PR (in parallel) for threads, comments, reactions and timeline, to keep under GraphQL node limits.
+2. A detail query per open PR (in parallel) for threads, comments, reactions and timeline, kept small (about 7 GraphQL points each).
+   - Details are cached in memory and only refetched when the PR's `updatedAt` changes, or after 5 minutes (my PRs) / 30 minutes (others' PRs), because reactions don't bump `updatedAt`.
+   - Refreshes are skipped while the tab is hidden.
 
 ## Future (supported by static hosting)
 Expandable sections and a rolling ratio graph can both be computed client-side from GitHub history.
