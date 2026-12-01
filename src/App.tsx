@@ -36,14 +36,14 @@ export default function App() {
 }
 
 function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => void }) {
-  const { data, error, loading, updatedAt, refresh } = useDashboard(token, onSignOut)
+  const { data, error, loading, updatedAt, pausedUntil, refresh } = useDashboard(token, onSignOut)
   const now = useNow()
   const ratio = data?.window.ratio ?? null
   const split = columnSplit(ratio, config.splitClamp) * 100
 
   return (
     <div className="app" style={{ '--c': ratioColour(ratio) } as React.CSSProperties}>
-      <Header data={data} now={now} updatedAt={updatedAt} loading={loading} error={error} onRefresh={refresh} onSignOut={onSignOut} />
+      <Header data={data} now={now} updatedAt={updatedAt} loading={loading} error={error} pausedUntil={pausedUntil} onRefresh={refresh} onSignOut={onSignOut} />
       <RatioSlider
         ratio={ratio}
         reviewed={data?.window.reviewed ?? 0}

@@ -173,20 +173,24 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
   // Detail queries are the expensive part, so reuse them (across reloads too) until the PR could have changed.
   const cache = (detailCache ??= loadDetailCache())
   const fetchedAt = Date.now()
-  const openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci }) => {
-    const key = `${repo}#${number}`
-    const cached = cache.get(key)
-    if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci }
-    const [owner, name] = repo.split('/')
-    const data = await graphql<{ repository: { pullRequest: RawPr } }>(token, PR_DETAIL_QUERY, { owner, name, number })
-    const pr = mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci)
-    cache.set(key, { updatedAt, fetchedAt, pr })
-    return pr
-  })
-
   const openKeys = new Set(wanted.map((w) => `${w.repo}#${w.number}`))
   for (const key of cache.keys()) if (!openKeys.has(key)) cache.delete(key)
-  saveDetailCache(cache)
+  let openPrs: PullRequest[]
+  try {
+    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci }) => {
+      const key = `${repo}#${number}`
+      const cached = cache.get(key)
+      if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci }
+      const [owner, name] = repo.split('/')
+      const data = await graphql<{ repository: { pullRequest: RawPr } }>(token, PR_DETAIL_QUERY, { owner, name, number })
+      const pr = mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci)
+      cache.set(key, { updatedAt, fetchedAt, pr })
+      return pr
+    })
+  } finally {
+    // Save even after a failure (e.g. rate limited part-way) so completed fetches aren't repeated after a reload.
+    saveDetailCache(cache)
+  }
 
   return {
     me,

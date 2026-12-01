@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { config } from '../config'
-import { GitHubAuthError } from '../github/client'
+import { GitHubAuthError, RateLimitError } from '../github/client'
 import { fetchDashboard, fetchViewer } from '../github/fetchDashboard'
 import { workingWindowStart } from '../logic/dates'
 import { buildDashboard, type Dashboard } from '../logic/dashboard'
@@ -10,15 +10,17 @@ interface State {
   error?: string
   loading: boolean
   updatedAt?: Date
+  pausedUntil?: Date
 }
 
 export function useDashboard(token: string, onAuthError: () => void) {
   const [state, setState] = useState<State>({ loading: true })
   const me = useRef<string | null>(null)
   const inFlight = useRef(false)
+  const pausedUntil = useRef(0)
 
   const refresh = useCallback(async () => {
-    if (inFlight.current) return
+    if (inFlight.current || Date.now() < pausedUntil.current) return
     inFlight.current = true
     setState((s) => ({ ...s, loading: true }))
     try {
@@ -28,7 +30,10 @@ export function useDashboard(token: string, onAuthError: () => void) {
       setState({ data: buildDashboard(raw, now, config), loading: false, updatedAt: now })
     } catch (e) {
       if (e instanceof GitHubAuthError) onAuthError()
-      setState((s) => ({ ...s, loading: false, error: e instanceof Error ? e.message : String(e) }))
+      // Requests made while rate limited still fail, so wait for the reset rather than retrying every minute.
+      const paused = e instanceof RateLimitError ? e.resetAt : undefined
+      pausedUntil.current = paused?.getTime() ?? 0
+      setState((s) => ({ ...s, loading: false, pausedUntil: paused, error: e instanceof Error ? e.message : String(e) }))
     } finally {
       inFlight.current = false
     }

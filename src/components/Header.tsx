@@ -7,13 +7,14 @@ interface Props {
   updatedAt?: Date
   loading: boolean
   error?: string
+  pausedUntil?: Date
   onRefresh: () => void
   onSignOut: () => void
 }
 
 const repoShort = (repo: string) => repo.split('/')[1].replace(/^prsdb-/, '')
 
-export function Header({ data, now, updatedAt, loading, error, onRefresh, onSignOut }: Props) {
+export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRefresh, onSignOut }: Props) {
   const weekday = now.toLocaleDateString('en-GB', { weekday: 'long' })
   const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -39,7 +40,11 @@ export function Header({ data, now, updatedAt, loading, error, onRefresh, onSign
         <div className={`status-line ${error ? 'has-error' : ''}`}>
           <span className={`live-dot ${loading ? 'busy' : ''}`} />
           {error ? (
-            <span title={error}>{/rate limit/i.test(error) ? 'rate limited · retrying' : 'refresh failed'}</span>
+            <span title={error}>
+              {pausedUntil
+                ? `rate limited · resumes ${pausedUntil.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+                : 'refresh failed'}
+            </span>
           ) : (
             <span>{updatedAt ? `updated ${relativeTime(updatedAt.toISOString(), now)}` : 'loading…'}</span>
           )}

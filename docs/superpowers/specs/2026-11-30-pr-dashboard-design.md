@@ -65,6 +65,7 @@ Each card shows the ticket number, PR title (without the ticket prefix), status 
    - Reactions don't bump `updatedAt`, so PRs where reactions matter are also re-checked on a timer: every 5 minutes for my PRs, and every 30 minutes for others' PRs I've reviewed or commented on.
    - Others' PRs I'm not involved in are never re-checked on a timer.
    - Refreshes are skipped while the tab is hidden.
+   - If GitHub reports the rate limit is used up, refreshes pause until its reset time, and the header shows when they'll resume. Details fetched before the failure are still saved.
 
 ## Future (supported by static hosting)
 Expandable sections and a rolling ratio graph can both be computed client-side from GitHub history.

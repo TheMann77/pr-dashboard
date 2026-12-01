@@ -1,5 +1,19 @@
 export class GitHubAuthError extends Error {}
 
+export class RateLimitError extends Error {
+  readonly resetAt: Date
+  constructor(message: string, resetAt: Date) {
+    super(message)
+    this.resetAt = resetAt
+  }
+}
+
+function rateLimitError(res: Response, message: string): RateLimitError | null {
+  if (res.headers.get('x-ratelimit-remaining') !== '0' && !/rate limit/i.test(message)) return null
+  const reset = Number(res.headers.get('x-ratelimit-reset'))
+  return new RateLimitError(message, new Date(reset > 0 ? reset * 1000 : Date.now() + 60_000))
+}
+
 export async function graphql<T>(token: string, query: string, variables: Record<string, unknown> = {}): Promise<T> {
   const res = await fetch('https://api.github.com/graphql', {
     method: 'POST',
@@ -7,9 +21,15 @@ export async function graphql<T>(token: string, query: string, variables: Record
     body: JSON.stringify({ query, variables }),
   })
   if (res.status === 401) throw new GitHubAuthError('GitHub rejected the token (401).')
-  if (!res.ok) throw new Error(`GitHub API error ${res.status}: ${await res.text()}`)
+  if (!res.ok) {
+    const message = `GitHub API error ${res.status}: ${await res.text()}`
+    throw (res.status === 403 || res.status === 429 ? rateLimitError(res, message) : null) ?? new Error(message)
+  }
   const json = (await res.json()) as { data?: T; errors?: { message: string }[] }
-  if (json.errors?.length) throw new Error(json.errors.map((e) => e.message).join('; '))
+  if (json.errors?.length) {
+    const message = json.errors.map((e) => e.message).join('; ')
+    throw (/rate limit/i.test(message) ? rateLimitError(res, message) : null) ?? new Error(message)
+  }
   if (!json.data) throw new Error('GitHub API returned no data')
   return json.data
 }
