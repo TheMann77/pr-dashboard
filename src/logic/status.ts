@@ -4,7 +4,7 @@ import { toMs } from './dates'
 const SUMMARY_WINDOW_MS = 2 * 60 * 60 * 1000
 
 export type MyStatus = 'draft' | 'toAddress' | 'ready' | 'waiting'
-export type OtherStatus = 'available' | 'responses' | 'awaiting'
+export type OtherStatus = 'available' | 'reviewed' | 'responses' | 'awaiting'
 export type Emphasis = 'action' | 'normal' | 'dim'
 
 export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
@@ -13,13 +13,14 @@ export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
   ready: 'Ready',
   waiting: 'Waiting on review',
   available: 'Available to review',
+  reviewed: 'Reviewed',
   responses: 'Responses to my review',
   awaiting: 'Reviewed · no responses',
 }
 
 export function emphasisOf(status: MyStatus | OtherStatus): Emphasis {
   if (status === 'toAddress' || status === 'responses') return 'action'
-  if (status === 'waiting' || status === 'awaiting') return 'dim'
+  if (status === 'waiting' || status === 'awaiting' || status === 'reviewed') return 'dim'
   return 'normal'
 }
 
@@ -30,7 +31,7 @@ function isApproved(pr: PullRequest): boolean {
   // No branch protection: fall back to each reviewer's latest opinionated review.
   const latest = new Map<string, string>()
   for (const r of pr.reviews) {
-    if (r.author === pr.author || !r.submittedAt) continue
+    if (r.author === pr.author || r.isBot || !r.submittedAt) continue
     if (r.state === 'APPROVED' || r.state === 'CHANGES_REQUESTED' || r.state === 'DISMISSED') latest.set(r.author, r.state)
   }
   const states = [...latest.values()]
@@ -56,13 +57,14 @@ export function hasUnaddressedComments(pr: PullRequest, me: string): boolean {
   const laterApprovalBy = (author: string, at: string) =>
     pr.reviews.some((r) => r.author === author && r.state === 'APPROVED' && r.submittedAt && toMs(r.submittedAt) > toMs(at))
   // Review summary bodies only count when there are no inline threads alongside them (those are tracked per thread)
-  // and the reviewer hasn't approved since.
+  // and the reviewer hasn't approved since. Bot summaries (e.g. Copilot's overview) never count; their threads do.
   const topLevelFromOthers = [
     ...pr.comments.filter((c) => c.author !== me).map((c) => ({ at: c.createdAt, reactions: c.reactions })),
     ...pr.reviews
       .filter(
         (r) =>
           r.author !== me &&
+          !r.isBot &&
           r.submittedAt &&
           (r.state === 'COMMENTED' || r.state === 'CHANGES_REQUESTED') &&
           r.body.trim() !== '' &&
@@ -85,7 +87,12 @@ const commentTime = (c: Comment) => toMs(c.reviewSubmittedAt ?? c.createdAt)
 
 export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
   const myReviews = pr.reviews.filter((r) => r.author === me && r.submittedAt && r.state !== 'PENDING')
-  if (myReviews.length === 0) return 'available'
+  if (myReviews.length === 0) {
+    const reviewedByOthers = pr.reviews.some(
+      (r) => r.author !== pr.author && !r.isBot && r.submittedAt && r.state !== 'PENDING' && r.state !== 'DISMISSED',
+    )
+    return reviewedByOthers ? 'reviewed' : 'available'
+  }
 
   const myThreadComments = pr.threads.flatMap((t) => t.comments.filter((c) => c.author === me))
   const myTopLevel = pr.comments.filter((c) => c.author === me)
@@ -99,7 +106,7 @@ export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
   for (const thread of pr.threads) {
     const mine = thread.comments.filter((c) => c.author === me)
     if (mine.length === 0) continue
-    if (thread.comments.some((c) => c.author !== me && isNew(c.createdAt))) return 'responses'
+    if (thread.comments.some((c) => c.author !== me && !c.isBot && isNew(c.createdAt))) return 'responses'
     const myLatestInThread = Math.max(...mine.map(commentTime))
     if (thread.isResolved && thread.resolvedBy && thread.resolvedBy !== me && myLatestInThread >= mySeenAt) return 'responses'
   }

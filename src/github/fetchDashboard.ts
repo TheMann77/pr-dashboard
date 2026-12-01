@@ -9,7 +9,13 @@ type RawReaction = { user: { login: string } | null; createdAt: string }
 
 interface SummaryRepo {
   latest: Nodes<{ number: number; title: string }>
-  open: Nodes<{ number: number; isDraft: boolean; author: Actor }>
+  open: Nodes<{
+    number: number
+    isDraft: boolean
+    updatedAt: string
+    author: Actor
+    commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>
+  }>
 }
 
 interface RawPr {
@@ -20,7 +26,6 @@ interface RawPr {
   createdAt: string
   reviewDecision: PullRequest['reviewDecision']
   author: Actor
-  commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>
   reviews: Nodes<{ id: string; author: Actor; state: Review['state']; body: string; submittedAt: string | null; reactions: Nodes<RawReaction> }>
   reviewThreads: Nodes<{
     isResolved: boolean
@@ -40,6 +45,12 @@ type RawReviewedPr = { author: Actor; reviews: Nodes<{ state: string; submittedA
 
 const isBot = (a: Actor) => !a || a.__typename === 'Bot' || a.login.endsWith('[bot]')
 
+// Reactions don't bump a PR's updatedAt, so cached details still expire. My PRs refresh sooner because
+// my own reactions are how I mark comments as addressed.
+const MY_DETAIL_MAX_AGE_MS = 5 * 60 * 1000
+const DETAIL_MAX_AGE_MS = 30 * 60 * 1000
+const detailCache = new Map<string, { updatedAt: string; fetchedAt: number; pr: PullRequest }>()
+
 export function mapCi(state: string | undefined): CiState {
   switch (state) {
     case 'SUCCESS':
@@ -55,9 +66,10 @@ export function mapCi(state: string | undefined): CiState {
   }
 }
 
-export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[]): PullRequest {
+export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): PullRequest {
   const ignored = new Set(ignoredUsers)
   const keep = (a: Actor): a is { login: string } => !isBot(a) && !ignored.has(a!.login)
+  const keepIncludingBots = (a: Actor): a is { login: string } => !!a && !ignored.has(a.login)
   const reactions = (r: Nodes<RawReaction>): Reaction[] =>
     r.nodes.filter((x) => x.user && !ignored.has(x.user.login)).map((x) => ({ user: x.user!.login, createdAt: x.createdAt }))
 
@@ -65,13 +77,14 @@ export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[]): PullReq
     isResolved: t.isResolved,
     resolvedBy: t.resolvedBy?.login ?? null,
     comments: t.comments.nodes
-      .filter((c) => keep(c.author))
+      .filter((c) => keepIncludingBots(c.author))
       .map(
         (c): Comment => ({
           author: c.author!.login,
           createdAt: c.createdAt,
           reviewSubmittedAt: c.pullRequestReview?.submittedAt ?? null,
           reviewId: c.pullRequestReview?.id ?? null,
+          isBot: isBot(c.author),
           reactions: reactions(c.reactions),
         }),
       ),
@@ -87,15 +100,16 @@ export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[]): PullReq
     isDraft: raw.isDraft,
     createdAt: raw.createdAt,
     reviewDecision: raw.reviewDecision,
-    ci: mapCi(raw.commits.nodes[0]?.commit.statusCheckRollup?.state),
+    ci,
     reviews: raw.reviews.nodes
-      .filter((r) => keep(r.author))
+      .filter((r) => keepIncludingBots(r.author))
       .map((r) => ({
         id: r.id,
         author: r.author!.login,
         state: r.state,
         body: r.body,
         submittedAt: r.submittedAt,
+        isBot: isBot(r.author),
         reactions: reactions(r.reactions),
       })),
     threads: threads.filter((t) => t.comments.length > 0),
@@ -151,13 +165,29 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
   const wanted = repos.flatMap(({ repo, data }) =>
     data.open.nodes
       .filter((p) => p.author?.login === me || (!p.isDraft && !ignored.has(p.author?.login ?? '')))
-      .map((p) => ({ repo, number: p.number })),
+      .map((p) => ({
+        repo,
+        number: p.number,
+        updatedAt: p.updatedAt,
+        ci: mapCi(p.commits.nodes[0]?.commit.statusCheckRollup?.state),
+        mine: p.author?.login === me,
+      })),
   )
 
-  const openPrs = await mapLimit(wanted, 8, async ({ repo, number }) => {
+  // Detail queries are the expensive part, so reuse them until the PR changes.
+  const fetchedAt = Date.now()
+  const openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, mine }) => {
+    const key = `${repo}#${number}`
+    const cached = detailCache.get(key)
+    const maxAge = mine ? MY_DETAIL_MAX_AGE_MS : DETAIL_MAX_AGE_MS
+    if (cached && cached.updatedAt === updatedAt && fetchedAt - cached.fetchedAt < maxAge) {
+      return { ...cached.pr, ci }
+    }
     const [owner, name] = repo.split('/')
     const data = await graphql<{ repository: { pullRequest: RawPr } }>(token, PR_DETAIL_QUERY, { owner, name, number })
-    return mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers)
+    const pr = mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci)
+    detailCache.set(key, { updatedAt, fetchedAt, pr })
+    return pr
   })
 
   return {

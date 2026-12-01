@@ -88,6 +88,13 @@ describe('myPrStatus', () => {
       threads: [{ isResolved: true, resolvedBy: ME, comments: [{ ...c('bob', t(1), [], t(2)), reviewId: 'r2' }] }],
     })
     expect(myPrStatus(summaryThenSeparateInline, ME)).toBe('waiting')
+    const botWithThread = mine({
+      reviews: [{ ...review('copilot', 'COMMENTED', t(1), 'Pull request overview'), isBot: true }],
+      threads: [{ isResolved: false, resolvedBy: null, comments: [{ ...c('copilot', t(1)), isBot: true }] }],
+    })
+    expect(myPrStatus(botWithThread, ME)).toBe('toAddress')
+    const botSummaryOnly = mine({ reviews: [{ ...review('copilot', 'COMMENTED', t(1), 'Generated no comments'), isBot: true }] })
+    expect(myPrStatus(botSummaryOnly, ME)).toBe('waiting')
     const approvedLater = mine({ reviews: [review('bob', 'CHANGES_REQUESTED', t(1), 'fix this'), review('bob', 'APPROVED', t(3))] })
     expect(myPrStatus(approvedLater, ME)).toBe('waiting')
   })
@@ -113,6 +120,12 @@ describe('otherPrStatus', () => {
   it('is available when I have not reviewed', () => {
     expect(otherPrStatus(pr({ comments: [c(ME, t(1))] }), ME)).toBe('available')
     expect(otherPrStatus(pr({ reviews: [review(ME, 'PENDING', t(1))] }), ME)).toBe('available')
+  })
+
+  it('is reviewed when someone else (not the author or a bot) has reviewed and I have not', () => {
+    expect(otherPrStatus(pr({ reviews: [review('bob', 'APPROVED', t(1))] }), ME)).toBe('reviewed')
+    expect(otherPrStatus(pr({ reviews: [review('alice', 'COMMENTED', t(1))] }), ME)).toBe('available')
+    expect(otherPrStatus(pr({ reviews: [{ ...review('copilot', 'COMMENTED', t(1)), isBot: true }] }), ME)).toBe('available')
   })
 
   it('is awaiting when nothing has happened since my review', () => {

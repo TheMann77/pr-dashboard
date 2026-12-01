@@ -1,4 +1,5 @@
-// Domain model. Bot and ignored-user activity is stripped out before it gets here.
+// Domain model. Ignored-user activity is stripped out before it gets here. Bot review threads and reviews
+// are kept (flagged with isBot); bot top-level comments are dropped.
 
 export interface Reaction {
   user: string
@@ -11,6 +12,7 @@ export interface Comment {
   // For review-thread comments: when the containing review was submitted (pending drafts are created earlier).
   reviewSubmittedAt: string | null
   reviewId?: string | null
+  isBot?: boolean
   reactions: Reaction[]
 }
 
@@ -28,6 +30,7 @@ export interface Review {
   state: ReviewState
   body: string
   submittedAt: string | null
+  isBot?: boolean
   reactions: Reaction[]
 }
 

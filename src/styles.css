@@ -118,9 +118,12 @@ a {
 .stat-multi {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  justify-content: flex-end;
+  /* Same box as .stat-value so the last line sits on the big numbers' baseline. */
+  height: calc(34px * 1.1);
   font-size: 15px;
-  padding-top: 2px;
+  line-height: 1.15;
+  padding-bottom: var(--multi-nudge, 3px);
 }
 
 .header-centre {
@@ -333,8 +336,7 @@ a {
   padding: 10px 12px;
   border-radius: 12px;
   background: linear-gradient(180deg, var(--card), #1a1d22);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--s);
+  border: 1px solid color-mix(in srgb, var(--s) 30%, var(--border));
   transition:
     transform 0.15s,
     opacity 0.2s,
@@ -346,11 +348,16 @@ a {
   background: var(--card-hover);
 }
 .card.action {
-  border-color: color-mix(in srgb, var(--s) 55%, var(--border));
-  border-left-color: var(--s);
+  padding-left: 9px;
+  border-color: color-mix(in srgb, var(--s) 65%, var(--border));
+  border-left: 4px solid var(--s);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--s) 14%, var(--card)), var(--card) 55%);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--s) 25%, transparent),
-    0 4px 22px -6px color-mix(in srgb, var(--s) 45%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--s) 30%, transparent),
+    0 6px 28px -6px color-mix(in srgb, var(--s) 55%, transparent);
+}
+.card.action:hover {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--s) 20%, var(--card-hover)), var(--card-hover) 55%);
 }
 .card.dim {
   opacity: 0.42;
@@ -363,7 +370,8 @@ a {
   --s: #6b7280;
 }
 .status-waiting,
-.status-awaiting {
+.status-awaiting,
+.status-reviewed {
   --s: var(--slate);
 }
 .status-toAddress {
@@ -393,6 +401,7 @@ a {
 }
 .status-waiting .ticket,
 .status-awaiting .ticket,
+.status-reviewed .ticket,
 .status-draft .ticket {
   color: var(--text-2);
 }

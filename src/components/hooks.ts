@@ -35,11 +35,15 @@ export function useDashboard(token: string, onAuthError: () => void) {
   }, [token, onAuthError])
 
   useEffect(() => {
-    refresh()
-    const id = setInterval(refresh, config.refreshMs)
-    const onFocus = () => {
-      if (document.visibilityState === 'visible') refresh()
+    let last = 0
+    const run = (minGapMs: number) => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < minGapMs) return
+      last = Date.now()
+      refresh()
     }
+    run(0)
+    const id = setInterval(() => run(0), config.refreshMs)
+    const onFocus = () => run(60_000)
     document.addEventListener('visibilitychange', onFocus)
     return () => {
       clearInterval(id)

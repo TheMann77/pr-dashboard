@@ -1,4 +1,4 @@
-const REACTIONS = `reactions(first: 20) { nodes { user { login } createdAt } }`
+const REACTIONS = `reactions(first: 10) { nodes { user { login } createdAt } }`
 const ACTOR = `author { login __typename }`
 
 export const SUMMARY_QUERY = (repos: string[], me: string, windowStart: string) => {
@@ -10,7 +10,7 @@ export const SUMMARY_QUERY = (repos: string[], me: string, windowStart: string) 
     repo${i}: repository(owner: "${owner}", name: "${name}") {
       latest: pullRequests(first: 50, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { number title } }
       open: pullRequests(first: 100, states: OPEN, orderBy: { field: CREATED_AT, direction: DESC }) {
-        nodes { number isDraft author { login } }
+        nodes { number isDraft updatedAt author { login } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } }
       }
     }`
     })
@@ -36,22 +36,22 @@ export const REVIEWED_QUERY = (repos: string[], me: string) => `query($after: St
   }
 }`
 
+// Kept small: GraphQL cost scales with the product of nested `first` values (threads × comments dominates).
 export const PR_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       number title url isDraft createdAt reviewDecision
       ${ACTOR}
-      commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
-      reviews(first: 100) { nodes { id ${ACTOR} state body submittedAt ${REACTIONS} } }
-      reviewThreads(first: 100) {
+      reviews(first: 40) { nodes { id ${ACTOR} state body submittedAt ${REACTIONS} } }
+      reviewThreads(first: 40) {
         nodes {
           isResolved
           resolvedBy { login }
-          comments(first: 50) { nodes { ${ACTOR} createdAt pullRequestReview { id submittedAt } ${REACTIONS} } }
+          comments(first: 15) { nodes { ${ACTOR} createdAt pullRequestReview { id submittedAt } ${REACTIONS} } }
         }
       }
-      comments(first: 100) { nodes { ${ACTOR} createdAt ${REACTIONS} } }
-      timelineItems(itemTypes: [REVIEW_REQUESTED_EVENT], last: 50) {
+      comments(first: 40) { nodes { ${ACTOR} createdAt ${REACTIONS} } }
+      timelineItems(itemTypes: [REVIEW_REQUESTED_EVENT], last: 20) {
         nodes { ... on ReviewRequestedEvent { createdAt requestedReviewer { ... on User { login } } } }
       }
     }
