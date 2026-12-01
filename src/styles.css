@@ -93,7 +93,7 @@ a {
 
 .header-side {
   display: flex;
-  gap: 36px;
+  gap: clamp(16px, 2.5vw, 36px);
 }
 .header-side.right {
   justify-content: flex-end;
@@ -107,6 +107,7 @@ a {
   text-transform: uppercase;
   color: var(--muted);
   margin-bottom: 4px;
+  white-space: nowrap;
 }
 .stat-value {
   font-size: 34px;
@@ -114,13 +115,15 @@ a {
   letter-spacing: -0.02em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .stat-multi {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  /* Same box as .stat-value so the last line sits on the big numbers' baseline. */
-  height: calc(34px * 1.1);
+  /* Same box as .stat-value so the last line sits on the big numbers' baseline; grows downwards if needed. */
+  min-height: calc(34px * 1.1);
+  white-space: nowrap;
   font-size: 15px;
   line-height: 1.15;
   padding-bottom: var(--multi-nudge, 2px);
@@ -416,43 +419,24 @@ a {
   opacity: 0.9;
 }
 
-/* Stacked PRs: a plain container holding slightly smaller cards. Subgrid puts each card on its own row of the
-   column grid, so a stack of N lines up exactly with N cards alongside it. */
+/* Stacked PRs: a plain container holding normal cards with slightly less padding. Subgrid puts each card on its own
+   row of the column grid, so a stack of N lines up exactly with N cards alongside it. */
 .stack {
   display: grid;
   grid-template-rows: subgrid;
   grid-template-columns: minmax(0, 1fr);
-  padding: 6px;
+  row-gap: 6px;
+  padding: 5px;
   border-radius: 15px;
   background: color-mix(in srgb, var(--bg-raised) 70%, transparent);
   border: 1px solid color-mix(in srgb, var(--border) 85%, var(--text-2));
 }
 .stack .card {
-  gap: 4px;
   padding: 8px 10px;
   border-radius: 10px;
 }
 .stack .card.action {
   padding-left: 7px;
-}
-.stack .card-title {
-  font-size: 12px;
-}
-.stack .ticket {
-  font-size: 11px;
-}
-.stack .chip {
-  font-size: 10px;
-  padding: 1px 7px;
-}
-.stack .repo-tag {
-  font-size: 9px;
-}
-.stack .meta {
-  font-size: 10px;
-}
-.stack .author {
-  font-size: 10.5px;
 }
 
 .status-draft {
@@ -478,6 +462,7 @@ a {
 
 .card-top,
 .card-bottom {
+  margin-top: auto;
   display: flex;
   align-items: center;
   gap: 8px;
