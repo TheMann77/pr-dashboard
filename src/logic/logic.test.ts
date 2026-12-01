@@ -107,11 +107,17 @@ describe('tickets', () => {
     expect(parseTitle('PDJB-2156: Drop passcode table', 'PDJB')).toEqual({ ticket: 'PDJB-2156', title: 'Drop passcode table' })
     expect(parseTitle('PDJB-NONE: Creates thing', 'PDJB')).toEqual({ ticket: 'PDJB-NONE', title: 'Creates thing' })
     expect(parseTitle('Release main to nft #63', 'PDJB')).toEqual({ ticket: null, title: 'Release main to nft #63' })
+    expect(parseTitle('Feat/pdjb 2030 remove journey', 'PDJB')).toEqual({ ticket: 'PDJB-2030', title: 'remove journey' })
+    expect(parseTitle('[PDJB_1785] Update footer', 'PDJB')).toEqual({ ticket: 'PDJB-1785', title: 'Update footer' })
+    expect(parseTitle('Follow-up to PDJB-12 fix', 'PDJB')).toEqual({ ticket: 'PDJB-12', title: 'Follow-up to PDJB-12 fix' })
+    expect(parseTitle('pdjb fix thing', 'PDJB')).toEqual({ ticket: null, title: 'pdjb fix thing' })
+    expect(parseTitle('XPDJB-1: thing', 'PDJB').ticket).toBeNull()
   })
 
   it('finds the highest ticket', () => {
     expect(highestTicket(['PDJB-2156: a', 'PDJB-NONE: b', 'Release', 'PDJB-2280: c'], 'PDJB')).toBe('PDJB-2280')
     expect(highestTicket(['Release'], 'PDJB')).toBeNull()
+    expect(highestTicket(['PDJB-2156: a', 'Fix/pdjb 2300 b'], 'PDJB')).toBe('PDJB-2300')
   })
 })
 

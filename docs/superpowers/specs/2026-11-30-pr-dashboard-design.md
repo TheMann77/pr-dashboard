@@ -11,7 +11,7 @@ Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/
 
 ## Layout (fits 100vh, no page scroll; columns scroll internally if needed)
 - **Top centre:** day of week (large) with the date below it.
-- **Top left:** current ticket (highest `PDJB-####` across recent PR titles) and the latest PR number per repo.
+- **Top left:** current ticket (highest PDJB ticket number across recent PR titles; see Cards for the format) and the latest PR number per repo.
 - **Top right:** all-time PRs raised (open non-draft + merged) and all-time PRs reviewed (others' PRs with at least one review submitted by me).
 - **Ratio slider:** reviewed ÷ raised over the last 5 working days (today plus the 4 previous weekdays).
   - Log scale: position = 0.5 + log2(r)/4, clamped to 0..1, so 0.5 → 25%, 1 → 50%, 2 → 75%.
@@ -50,7 +50,7 @@ Shown on every card from the last commit's `statusCheckRollup` (fetched in the s
 - orange spinner for PENDING/EXPECTED
 
 ## Cards
-Each card shows the ticket number, PR title (without the ticket prefix), status chip, CI icon and raised time (small). Clicking a card opens the PR. The raised time turns amber after 3 working days with no activity on the PR and red after 5 (activity = the PR's `updatedAt`, which reactions don't bump). Others' cards also show the author. Action cards have a thick accent left border, a tint and a glow. Other cards have a thin status-tinted border all round. Dimmed cards are faded. Cards are sorted action → normal → dimmed, then newest first.
+Each card shows the ticket number, PR title (without the ticket prefix), status chip, CI icon and raised time (small). A ticket is `PDJB`, any non-alphanumeric separators (or none), then a number, case-insensitive, so `PDJB-2156`, `Feat/pdjb 2030` and `[PDJB_1785]` all work. `PDJB-NONE`-style placeholders are also shown. The ticket and any branch-style prefix such as `Feat/` are stripped only when they lead the title. Clicking a card opens the PR. The raised time turns amber after 3 working days with no activity on the PR and red after 5 (activity = the PR's `updatedAt`, which reactions don't bump). Others' cards also show the author. Action cards have a thick accent left border, a tint and a glow. Other cards have a thin status-tinted border all round. Dimmed cards are faded. Cards are sorted action → normal → dimmed, then newest first.
 
 Stacked PRs (a PR whose base branch is another open PR's head branch in the same repo) are grouped in a plain container. They use the normal card layout with slightly less padding. The tip of the stack is at the top and the PR nearest the default branch is at the bottom. Links can pass through PRs that aren't shown, such as someone else's draft. A stack sits where its highest-sorted card would be. It spans one grid row per PR and uses CSS subgrid, so each card in the stack lines up with a row of the column grid. Branch names come from the summary query.
 
