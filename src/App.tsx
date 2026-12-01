@@ -8,7 +8,7 @@ import { RatioGraph } from './components/RatioGraph'
 import { RatioSlider } from './components/RatioSlider'
 import { TokenGate } from './components/TokenGate'
 import { clearDetailCache } from './github/detailCache'
-import { columnSplit, ratioColour } from './logic/ratio'
+import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
 
 const TOKEN_KEY = 'pr-dashboard.token'
 
@@ -41,6 +41,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
   const now = useNow()
   const ratio = data?.window.ratio ?? null
   const split = columnSplit(ratio, config.splitClamp) * 100
+  const atDot = Math.abs(sliderPosition(ratio) * 100 - split) < 0.01
 
   return (
     <div className="app" style={{ '--c': ratioColour(ratio) } as React.CSSProperties}>
@@ -54,7 +55,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
       <main className="columns" style={{ gridTemplateColumns: `${split}% ${100 - split}%` }}>
         <RatioGraph history={data?.ratioHistory ?? []} />
         <PrColumn title="My PRs" cards={data?.myCards ?? []} now={now} />
-        <div className="divider" style={{ left: `${split}%` }} />
+        <div className={`divider ${atDot ? 'from-dot' : ''}`} style={{ left: `${split}%` }} />
         <PrColumn title="Others' PRs" cards={data?.otherCards ?? []} now={now} showAuthor />
       </main>
       <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} />
