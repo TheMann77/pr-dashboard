@@ -444,7 +444,8 @@ a {
 }
 .status-waiting,
 .status-awaiting,
-.status-reviewed {
+.status-reviewed,
+.status-inReview {
   --s: var(--slate);
 }
 .status-toAddress {
@@ -465,10 +466,12 @@ a {
 
 .card-top,
 .card-bottom {
-  margin-top: auto;
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.card-bottom {
+  margin-top: auto;
 }
 .ticket {
   font-size: 12px;
@@ -479,6 +482,7 @@ a {
 .status-waiting .ticket,
 .status-awaiting .ticket,
 .status-reviewed .ticket,
+.status-inReview .ticket,
 .status-draft .ticket {
   color: var(--text-2);
 }

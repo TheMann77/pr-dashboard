@@ -4,7 +4,7 @@ import { toMs } from './dates'
 const SUMMARY_WINDOW_MS = 2 * 60 * 60 * 1000
 
 export type MyStatus = 'draft' | 'queued' | 'toAddress' | 'ready' | 'waiting'
-export type OtherStatus = 'available' | 'reviewed' | 'responses' | 'awaiting'
+export type OtherStatus = 'available' | 'inReview' | 'reviewed' | 'responses' | 'awaiting'
 export type Emphasis = 'action' | 'normal' | 'dim'
 
 export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
@@ -14,6 +14,7 @@ export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
   ready: 'Ready',
   waiting: 'Waiting on review',
   available: 'Available to review',
+  inReview: 'In review',
   reviewed: 'Reviewed',
   responses: 'Responses to my review',
   awaiting: 'Reviewed · no responses',
@@ -21,7 +22,7 @@ export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
 
 export function emphasisOf(status: MyStatus | OtherStatus): Emphasis {
   if (status === 'toAddress' || status === 'responses') return 'action'
-  if (status === 'waiting' || status === 'awaiting' || status === 'reviewed') return 'dim'
+  if (status === 'waiting' || status === 'awaiting' || status === 'reviewed' || status === 'inReview') return 'dim'
   return 'normal'
 }
 
@@ -93,7 +94,9 @@ export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
     const reviewedByOthers = pr.reviews.some(
       (r) => r.author !== pr.author && !r.isBot && r.submittedAt && r.state !== 'PENDING' && r.state !== 'DISMISSED',
     )
-    return reviewedByOthers ? 'reviewed' : 'available'
+    if (reviewedByOthers) return 'reviewed'
+    // Assigned to someone else to review. Being assigned myself keeps it available to me.
+    return pr.assignees.some((a) => a !== pr.author && a !== me) ? 'inReview' : 'available'
   }
 
   // Only replies to my review comments count, and only until I reply in that thread, react to the reply,

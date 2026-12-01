@@ -18,6 +18,7 @@ function pr(overrides: Partial<PullRequest> = {}): PullRequest {
     reviewDecision: 'REVIEW_REQUIRED',
     ci: 'success',
     inMergeQueue: false,
+    assignees: [],
     reviews: [],
     threads: [],
     comments: [],
@@ -132,6 +133,12 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(pr({ reviews: [review('bob', 'APPROVED', t(1))] }), ME)).toBe('reviewed')
     expect(otherPrStatus(pr({ reviews: [review('alice', 'COMMENTED', t(1))] }), ME)).toBe('available')
     expect(otherPrStatus(pr({ reviews: [{ ...review('copilot', 'COMMENTED', t(1)), isBot: true }] }), ME)).toBe('available')
+  })
+
+  it('is in review when assigned to someone other than the author or me', () => {
+    expect(otherPrStatus(pr({ assignees: ['bob'] }), ME)).toBe('inReview')
+    expect(otherPrStatus(pr({ assignees: ['alice', ME] }), ME)).toBe('available')
+    expect(otherPrStatus(pr({ assignees: ['bob'], reviews: [review('bob', 'APPROVED', t(1))] }), ME)).toBe('reviewed')
   })
 
   it('is awaiting when nothing has happened since my review', () => {

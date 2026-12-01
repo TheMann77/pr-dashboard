@@ -17,6 +17,7 @@ const pr = (overrides: Partial<PullRequest> = {}): PullRequest => ({
   reviewDecision: null,
   ci: 'none',
   inMergeQueue: false,
+  assignees: [],
   reviews: [],
   threads: [],
   comments: [],

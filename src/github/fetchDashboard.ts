@@ -14,6 +14,7 @@ interface SummaryRepo {
     number: number
     isDraft: boolean
     isInMergeQueue: boolean
+    assignees: Nodes<{ login: string }>
     updatedAt: string
     baseRefName: string
     headRefName: string
@@ -66,7 +67,7 @@ export function mapCi(state: string | undefined): CiState {
   }
 }
 
-export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt' | 'inMergeQueue'> {
+export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt' | 'inMergeQueue' | 'assignees'> {
   const ignored = new Set(ignoredUsers)
   const keep = (a: Actor): a is { login: string } => !isBot(a) && !ignored.has(a!.login)
   const keepIncludingBots = (a: Actor): a is { login: string } => !!a && !ignored.has(a.login)
@@ -171,6 +172,7 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
         updatedAt: p.updatedAt,
         ci: mapCi(p.commits.nodes[0]?.commit.statusCheckRollup?.state),
         inMergeQueue: p.isInMergeQueue,
+        assignees: p.assignees.nodes.map((a) => a.login),
       })),
   )
 
@@ -181,13 +183,13 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
   for (const key of cache.keys()) if (!openKeys.has(key)) cache.delete(key)
   let openPrs: PullRequest[]
   try {
-    openPrs = await mapLimit(wanted, 8,     async ({ repo, number, updatedAt, ci, inMergeQueue }) => {
+    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, assignees }) => {
       const key = `${repo}#${number}`
       const cached = cache.get(key)
-          if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci, updatedAt, inMergeQueue }
+      if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci, updatedAt, inMergeQueue, assignees }
       const [owner, name] = repo.split('/')
       const data = await graphql<{ repository: { pullRequest: RawPr } }>(token, PR_DETAIL_QUERY, { owner, name, number })
-          const pr = { ...mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci), updatedAt, inMergeQueue }
+      const pr = { ...mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci), updatedAt, inMergeQueue, assignees }
       cache.set(key, { updatedAt, fetchedAt, pr })
       return pr
     })

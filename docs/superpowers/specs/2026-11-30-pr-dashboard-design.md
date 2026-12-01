@@ -38,6 +38,7 @@ Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) i
 
 ### Others' open, non-draft PRs (release and dependabot PRs included)
 - **Available to review** – no submitted review by me or anyone else (other than the author or a bot).
+- **In review** (dimmed) – would be available, but assigned to someone other than the author (and other than me; being assigned myself keeps it available). Assignees come from the summary query.
 - **Reviewed** (dimmed) – no submitted review by me, but someone else has reviewed it.
 - **Responses to my review** (action) – a reply by someone else (not a bot) in a thread I commented in, which I haven't reacted to, posted after both my latest comment in that thread and my latest review.
   - Reactions to my comments, top-level comments, review re-requests, new commits and resolved threads do not count.
