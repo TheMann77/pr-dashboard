@@ -43,6 +43,6 @@ export const config: DashboardConfig = {
     nonDev: { green: 10, amber: 20 },
   },
   ratioWindowWorkingDays: 5,
-  refreshMs: 3 * 60 * 1000,
+  refreshMs: 60 * 1000,
   splitClamp: [0.2, 0.8],
 }

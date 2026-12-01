@@ -6,6 +6,7 @@ import { Leaderboard } from './components/Leaderboard'
 import { PrColumn } from './components/PrColumn'
 import { RatioSlider } from './components/RatioSlider'
 import { TokenGate } from './components/TokenGate'
+import { clearDetailCache } from './github/detailCache'
 import { columnSplit, ratioColour } from './logic/ratio'
 
 const TOKEN_KEY = 'pr-dashboard.token'
@@ -17,6 +18,7 @@ export default function App() {
 
   const signOut = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY)
+    clearDetailCache()
     setToken(null)
   }, [])
 

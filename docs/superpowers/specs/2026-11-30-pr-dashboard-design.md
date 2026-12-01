@@ -6,7 +6,7 @@ Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/
 - React + TypeScript + Vite single-page app, hosted on GitHub Pages (deployed by a GitHub Actions workflow).
 - The browser calls the GitHub GraphQL API directly. A personal access token (fine-grained, public-repo read only, or a classic token with no scopes) is pasted once and stored only in `localStorage`.
 - "Me" = the token's `viewer.login`.
-- Auto-refresh every 3 minutes, plus a manual refresh button.
+- Auto-refresh every minute (about 3 API points when nothing has changed), plus a manual refresh button.
 - All settings (repos, people categories, thresholds, ignored users) live in `src/config.ts`.
 
 ## Layout (fits 100vh, no page scroll; columns scroll internally if needed)
@@ -61,7 +61,9 @@ Each card shows the ticket number, PR title (without the ticket prefix), status 
    - search counts for the all-time stats;
    - searches for my PRs created in the window and the PRs I've reviewed (for the ratio and the leaderboard).
 2. A detail query per open PR (in parallel) for threads, comments, reactions and timeline, kept small (about 7 GraphQL points each).
-   - Details are cached in memory and only refetched when the PR's `updatedAt` changes, or after 5 minutes (my PRs) / 30 minutes (others' PRs), because reactions don't bump `updatedAt`.
+   - Details are cached in `localStorage`, so they survive page reloads. They're refetched when the PR's `updatedAt` changes.
+   - Reactions don't bump `updatedAt`, so PRs where reactions matter are also re-checked on a timer: every 5 minutes for my PRs, and every 30 minutes for others' PRs I've reviewed or commented on.
+   - Others' PRs I'm not involved in are never re-checked on a timer.
    - Refreshes are skipped while the tab is hidden.
 
 ## Future (supported by static hosting)

@@ -1,6 +1,7 @@
 import type { DashboardConfig } from '../config'
 import type { CiState, Comment, PullRequest, RawDashboard, Reaction, Review, ReviewedPr, Thread, WindowPr } from '../types'
 import { graphql, mapLimit } from './client'
+import { isFresh, loadDetailCache, saveDetailCache, type CachedDetail } from './detailCache'
 import { PR_DETAIL_QUERY, REVIEWED_QUERY, SUMMARY_QUERY } from './queries'
 
 type Actor = { login: string; __typename?: string } | null
@@ -45,11 +46,7 @@ type RawReviewedPr = { author: Actor; reviews: Nodes<{ state: string; submittedA
 
 const isBot = (a: Actor) => !a || a.__typename === 'Bot' || a.login.endsWith('[bot]')
 
-// Reactions don't bump a PR's updatedAt, so cached details still expire. My PRs refresh sooner because
-// my own reactions are how I mark comments as addressed.
-const MY_DETAIL_MAX_AGE_MS = 5 * 60 * 1000
-const DETAIL_MAX_AGE_MS = 30 * 60 * 1000
-const detailCache = new Map<string, { updatedAt: string; fetchedAt: number; pr: PullRequest }>()
+let detailCache: Map<string, CachedDetail> | null = null
 
 export function mapCi(state: string | undefined): CiState {
   switch (state) {
@@ -170,25 +167,26 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
         number: p.number,
         updatedAt: p.updatedAt,
         ci: mapCi(p.commits.nodes[0]?.commit.statusCheckRollup?.state),
-        mine: p.author?.login === me,
       })),
   )
 
-  // Detail queries are the expensive part, so reuse them until the PR changes.
+  // Detail queries are the expensive part, so reuse them (across reloads too) until the PR could have changed.
+  const cache = (detailCache ??= loadDetailCache())
   const fetchedAt = Date.now()
-  const openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, mine }) => {
+  const openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci }) => {
     const key = `${repo}#${number}`
-    const cached = detailCache.get(key)
-    const maxAge = mine ? MY_DETAIL_MAX_AGE_MS : DETAIL_MAX_AGE_MS
-    if (cached && cached.updatedAt === updatedAt && fetchedAt - cached.fetchedAt < maxAge) {
-      return { ...cached.pr, ci }
-    }
+    const cached = cache.get(key)
+    if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci }
     const [owner, name] = repo.split('/')
     const data = await graphql<{ repository: { pullRequest: RawPr } }>(token, PR_DETAIL_QUERY, { owner, name, number })
     const pr = mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci)
-    detailCache.set(key, { updatedAt, fetchedAt, pr })
+    cache.set(key, { updatedAt, fetchedAt, pr })
     return pr
   })
+
+  const openKeys = new Set(wanted.map((w) => `${w.repo}#${w.number}`))
+  for (const key of cache.keys()) if (!openKeys.has(key)) cache.delete(key)
+  saveDetailCache(cache)
 
   return {
     me,

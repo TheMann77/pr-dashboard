@@ -1,0 +1,53 @@
+import type { PullRequest } from '../types'
+
+// Bump when the PullRequest shape or mapping changes so stale entries are discarded.
+const STORAGE_KEY = 'pr-dashboard.details.v1'
+
+export interface CachedDetail {
+  updatedAt: string
+  fetchedAt: number
+  pr: PullRequest
+}
+
+const MINUTE = 60 * 1000
+
+/**
+ * How long cached details stay valid while the PR's updatedAt is unchanged. Reactions and (possibly) thread
+ * resolutions don't bump updatedAt, so PRs where those matter are re-checked on a timer:
+ * - my PRs: my own reactions mark comments as addressed, so check often;
+ * - others' PRs I've reviewed/commented on: reactions/resolutions count as responses;
+ * - others' PRs I'm not involved in: status only depends on reviews, which do bump updatedAt.
+ */
+export function recheckAfterMs(pr: PullRequest, me: string): number {
+  if (pr.author === me) return 5 * MINUTE
+  const involved =
+    pr.reviews.some((r) => r.author === me) ||
+    pr.comments.some((c) => c.author === me) ||
+    pr.threads.some((t) => t.comments.some((c) => c.author === me))
+  return involved ? 30 * MINUTE : Infinity
+}
+
+export function isFresh(entry: CachedDetail | undefined, updatedAt: string, me: string, now: number): entry is CachedDetail {
+  return !!entry && entry.updatedAt === updatedAt && now - entry.fetchedAt < recheckAfterMs(entry.pr, me)
+}
+
+export function loadDetailCache(): Map<string, CachedDetail> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return new Map(raw ? (JSON.parse(raw) as [string, CachedDetail][]) : [])
+  } catch {
+    return new Map()
+  }
+}
+
+export function saveDetailCache(cache: Map<string, CachedDetail>): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...cache]))
+  } catch {
+    // Storage full or unavailable: the in-memory cache still works.
+  }
+}
+
+export function clearDetailCache(): void {
+  localStorage.removeItem(STORAGE_KEY)
+}
