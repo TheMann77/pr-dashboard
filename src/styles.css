@@ -416,6 +416,45 @@ a {
   opacity: 0.9;
 }
 
+/* Stacked PRs: a plain container holding slightly smaller cards. */
+.stack {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--bg-raised) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, var(--text-2));
+}
+.stack .card {
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.stack .card.action {
+  padding-left: 7px;
+}
+.stack .card-title {
+  font-size: 12px;
+}
+.stack .ticket {
+  font-size: 11px;
+}
+.stack .chip {
+  font-size: 10px;
+  padding: 1px 7px;
+}
+.stack .repo-tag {
+  font-size: 9px;
+}
+.stack .meta {
+  font-size: 10px;
+}
+.stack .author {
+  font-size: 10.5px;
+}
+
 .status-draft {
   --s: #6b7280;
 }

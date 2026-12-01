@@ -3,6 +3,7 @@ import type { PullRequest, RawDashboard } from '../types'
 import { inactivity, toMs, workingWindowStart, type Inactivity } from './dates'
 import { ratioHistory, windowCounts } from './history'
 import { buildLeaderboard, type LeaderboardEntry } from './leaderboard'
+import { groupStacks } from './stacks'
 import { emphasisOf, myPrStatus, otherPrStatus, type Emphasis, type MyStatus, type OtherStatus } from './status'
 import { highestTicket, parseTitle } from './tickets'
 
@@ -23,8 +24,9 @@ export interface Dashboard {
   window: { start: Date; raised: number; reviewed: number; ratio: number | null }
   // Rolling ratio now (index 0) and at the end of each previous working day.
   ratioHistory: (number | null)[]
-  myCards: Card[]
-  otherCards: Card[]
+  // Stacked PRs are grouped together; a group is a single card for unstacked PRs.
+  myGroups: Card[][]
+  otherGroups: Card[][]
   leaderboard: LeaderboardEntry[]
 }
 
@@ -65,8 +67,8 @@ export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfi
     allTime: raw.allTime,
     window: { start, ...window },
     ratioHistory: ratioHistory(raw.myRecentPrs, raw.reviewedPrs, now, cfg.ratioWindowWorkingDays, cfg.ratioHistoryWorkingDays),
-    myCards: sortCards(myCards),
-    otherCards: sortCards(otherCards),
+    myGroups: groupStacks(sortCards(myCards), raw.openBranches),
+    otherGroups: groupStacks(sortCards(otherCards), raw.openBranches),
     leaderboard: buildLeaderboard(raw.reviewedPrs, me, now, cfg),
   }
 }

@@ -54,9 +54,9 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
       />
       <main className="columns" style={{ gridTemplateColumns: `${split}% ${100 - split}%` }}>
         <RatioGraph history={data?.ratioHistory ?? []} />
-        <PrColumn title="My PRs" cards={data?.myCards ?? []} now={now} />
+        <PrColumn title="My PRs" groups={data?.myGroups ?? []} now={now} />
         <div className={`divider ${atDot ? 'from-dot' : ''}`} style={{ left: `${split}%` }} />
-        <PrColumn title="Others' PRs" cards={data?.otherCards ?? []} now={now} showAuthor />
+        <PrColumn title="Others' PRs" groups={data?.otherGroups ?? []} now={now} showAuthor />
       </main>
       <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} />
     </div>

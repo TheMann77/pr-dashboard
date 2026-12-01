@@ -50,6 +50,8 @@ Shown on every card from the last commit's `statusCheckRollup` (fetched in the s
 ## Cards
 Each card shows the ticket number, PR title (without the ticket prefix), status chip, CI icon and raised time (small). Clicking a card opens the PR. The raised time turns amber after 3 working days with no activity on the PR and red after 5 (activity = the PR's `updatedAt`, which reactions don't bump). Others' cards also show the author. Action cards have a thick accent left border, a tint and a glow. Other cards have a thin status-tinted border all round. Dimmed cards are faded. Cards are sorted action → normal → dimmed, then newest first.
 
+Stacked PRs (a PR whose base branch is another open PR's head branch in the same repo) are grouped in a plain container, using slightly smaller cards. The tip of the stack is at the top and the PR nearest the default branch is at the bottom. Links can pass through PRs that aren't shown, such as someone else's draft. A stack sits where its highest-sorted card would be, spans one grid row per PR, and shrinks to fit its contents. Branch names come from the summary query.
+
 ## Data fetching
 1. One summary query (aliases):
    - per repo: latest 50 PRs (for the ticket/PR numbers) and open PRs (light fields);

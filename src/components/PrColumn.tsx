@@ -5,8 +5,10 @@ import { STATUS_LABEL } from '../logic/status'
 
 const repoShort = (repo: string) => repo.split('/')[1].replace(/^prsdb-/, '')
 
-export function PrColumn({ title, cards, now, showAuthor }: { title: string; cards: Card[]; now: Date; showAuthor?: boolean }) {
+export function PrColumn({ title, groups, now, showAuthor }: { title: string; groups: Card[][]; now: Date; showAuthor?: boolean }) {
+  const cards = groups.flat()
   const actionCount = cards.filter((c) => c.emphasis === 'action').length
+  const cardKey = (c: Card) => `${c.pr.repo}#${c.pr.number}`
   return (
     <section className="column">
       <div className="column-head">
@@ -16,9 +18,18 @@ export function PrColumn({ title, cards, now, showAuthor }: { title: string; car
       </div>
       <div className="card-grid">
         {cards.length === 0 && <div className="empty">Nothing here 🎉</div>}
-        {cards.map((c) => (
-          <PrCard key={`${c.pr.repo}#${c.pr.number}`} card={c} now={now} showAuthor={showAuthor} />
-        ))}
+        {groups.map((g) =>
+          g.length === 1 ? (
+            <PrCard key={cardKey(g[0])} card={g[0]} now={now} showAuthor={showAuthor} />
+          ) : (
+            // Tip of the stack at the top, the PR nearest main at the bottom. Spans one grid row per PR.
+            <div key={cardKey(g[0])} className="stack" style={{ gridRow: `span ${g.length}` }} title={`Stack of ${g.length} PRs`}>
+              {g.map((c) => (
+                <PrCard key={cardKey(c)} card={c} now={now} showAuthor={showAuthor} />
+              ))}
+            </div>
+          ),
+        )}
       </div>
     </section>
   )

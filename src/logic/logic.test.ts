@@ -4,7 +4,34 @@ import { inactivity, workingDaysSince, workingWindowStart } from './dates'
 import { ratioHistory } from './history'
 import { buildLeaderboard } from './leaderboard'
 import { columnSplit, computeRatio, ratioHue, sliderPosition } from './ratio'
+import { groupStacks } from './stacks'
 import { highestTicket, parseTitle } from './tickets'
+
+describe('groupStacks', () => {
+  const branch = (number: number, baseRef: string, headRef: string, repo = 'o/r') => ({ repo, number, baseRef, headRef })
+  const item = (number: number, repo = 'o/r') => ({ pr: { repo, number } })
+  const numbers = (groups: { pr: { number: number } }[][]) => groups.map((g) => g.map((i) => i.pr.number))
+
+  it('groups a chain tip-first, keeping the position of its first-sorted member', () => {
+    const branches = [branch(1, 'main', 'a'), branch(2, 'a', 'b'), branch(3, 'b', 'c'), branch(4, 'main', 'd')]
+    expect(numbers(groupStacks([item(4), item(1), item(3), item(2)], branches))).toEqual([[4], [3, 2, 1]])
+  })
+
+  it('links through open PRs that are not shown', () => {
+    const branches = [branch(1, 'main', 'a'), branch(2, 'a', 'b'), branch(3, 'b', 'c')]
+    expect(numbers(groupStacks([item(1), item(3)], branches))).toEqual([[3, 1]])
+  })
+
+  it('does not link branches across repos', () => {
+    const branches = [branch(1, 'main', 'a', 'o/x'), branch(2, 'a', 'b', 'o/y')]
+    expect(numbers(groupStacks([item(1, 'o/x'), item(2, 'o/y')], branches))).toEqual([[1], [2]])
+  })
+
+  it('puts branching stacks in one group, and ignores bases that are not PR branches', () => {
+    const branches = [branch(1, 'main', 'a'), branch(2, 'a', 'b'), branch(3, 'a', 'c'), branch(4, 'release', 'd')]
+    expect(numbers(groupStacks([item(2), item(3), item(1), item(4)], branches))).toEqual([[2, 3, 1], [4]])
+  })
+})
 
 // 2026-11-30 is a Monday.
 const MON = new Date(2026, 10, 30, 15)

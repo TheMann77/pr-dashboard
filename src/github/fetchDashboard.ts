@@ -14,6 +14,8 @@ interface SummaryRepo {
     number: number
     isDraft: boolean
     updatedAt: string
+    baseRefName: string
+    headRefName: string
     author: Actor
     commits: Nodes<{ commit: { statusCheckRollup: { state: string } | null } }>
   }>
@@ -203,5 +205,8 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
     myRecentPrs: (summary.myRecent as Nodes<WindowPr>).nodes,
     reviewedPrs,
     openPrs,
+    openBranches: repos.flatMap(({ repo, data }) =>
+      data.open.nodes.map((p) => ({ repo, number: p.number, baseRef: p.baseRefName, headRef: p.headRefName })),
+    ),
   }
 }

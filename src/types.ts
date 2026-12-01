@@ -75,6 +75,14 @@ export interface WindowPr {
   createdAt: string
 }
 
+// Branches of every open PR, used to detect stacks.
+export interface OpenBranch {
+  repo: string
+  number: number
+  baseRef: string
+  headRef: string
+}
+
 export interface RawDashboard {
   me: string
   repoLatest: { repo: string; latestPr: number | null; recentTitles: string[] }[]
@@ -82,4 +90,5 @@ export interface RawDashboard {
   myRecentPrs: WindowPr[]
   reviewedPrs: ReviewedPr[]
   openPrs: PullRequest[]
+  openBranches: OpenBranch[]
 }
