@@ -141,26 +141,34 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(pr({ assignees: ['bob'], reviews: [review('bob', 'APPROVED', t(1))] }), ME)).toBe('reviewed')
   })
 
+  it('treats comments without a submitted review as not reviewed, unless someone replied', () => {
+    const single = review(ME, 'COMMENTED', t(2))
+    expect(otherPrStatus(pr({ reviews: [single], threads: [myThread()] }), ME)).toBe('available')
+    expect(otherPrStatus(pr({ assignees: ['bob'], reviews: [single], threads: [myThread()] }), ME)).toBe('inReview')
+    expect(otherPrStatus(pr({ reviews: [single], threads: [myThread([c('alice', t(3))])] }), ME)).toBe('responses')
+    expect(otherPrStatus(pr({ reviews: [single], threads: [myThread([c('alice', t(3), [{ user: ME, createdAt: t(4) }])])] }), ME)).toBe('available')
+  })
+
   it('is awaiting when nothing has happened since my review', () => {
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread()] }), ME)).toBe('awaiting')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread()] }), ME)).toBe('awaiting')
   })
 
   it('detects replies in my threads after my review', () => {
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([c('alice', t(3))])] }), ME)).toBe('responses')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([c('alice', t(3))])] }), ME)).toBe('responses')
   })
 
   it('ignores replies I have since responded to', () => {
-    const p = pr({ reviews: [review(ME, 'COMMENTED', t(2)), review(ME, 'APPROVED', t(4))], threads: [myThread([c('alice', t(3))])] })
+    const p = pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary'), review(ME, 'APPROVED', t(4))], threads: [myThread([c('alice', t(3))])] })
     expect(otherPrStatus(p, ME)).toBe('awaiting')
-    const reacted = pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([c('alice', t(3), [{ user: ME, createdAt: t(4) }])])] })
+    const reacted = pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([c('alice', t(3), [{ user: ME, createdAt: t(4) }])])] })
     expect(otherPrStatus(reacted, ME)).toBe('awaiting')
-    const replied = pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([c('alice', t(3)), c(ME, t(4))])] })
+    const replied = pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([c('alice', t(3)), c(ME, t(4))])] })
     expect(otherPrStatus(replied, ME)).toBe('awaiting')
   })
 
   it('does not count reactions to my comments', () => {
     const p = pr({
-      reviews: [review(ME, 'COMMENTED', t(2))],
+      reviews: [review(ME, 'COMMENTED', t(2), 'Summary')],
       threads: [{ isResolved: false, resolvedBy: null, comments: [c(ME, t(1), [{ user: 'alice', createdAt: t(3) }], t(2))] }],
     })
     expect(otherPrStatus(p, ME)).toBe('awaiting')
@@ -168,7 +176,7 @@ describe('otherPrStatus', () => {
 
   it('does not treat a thread resolved by someone else as a response', () => {
     const resolved = { isResolved: true, resolvedBy: 'alice' }
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([], resolved)] }), ME)).toBe('awaiting')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([], resolved)] }), ME)).toBe('awaiting')
   })
 
   it('does not count author top-level comments or re-requests', () => {

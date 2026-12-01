@@ -89,24 +89,29 @@ export function myPrStatus(pr: PullRequest, me: string): MyStatus {
 const commentTime = (c: Comment) => toMs(c.reviewSubmittedAt ?? c.createdAt)
 
 export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
-  const myReviews = pr.reviews.filter((r) => r.author === me && r.submittedAt && r.state !== 'PENDING')
-  if (myReviews.length === 0) {
-    const reviewedByOthers = pr.reviews.some(
-      (r) => r.author !== pr.author && !r.isBot && r.submittedAt && r.state !== 'PENDING' && r.state !== 'DISMISSED',
-    )
-    if (reviewedByOthers) return 'reviewed'
-    // Assigned to someone else to review. Being assigned myself keeps it available to me.
-    return pr.assignees.some((a) => a !== pr.author && a !== me) ? 'inReview' : 'available'
-  }
+  // GitHub records single inline comments and thread replies as COMMENTED reviews with no body; those are just comments.
+  const myReviews = pr.reviews.filter(
+    (r) => r.author === me && r.submittedAt && r.state !== 'PENDING' && (r.state !== 'COMMENTED' || r.body.trim() !== ''),
+  )
 
   // Only replies to my review comments count, and only until I reply in that thread, react to the reply,
   // or submit another review. Reactions to my comments, top-level comments and re-requests don't count.
-  const myLatestReview = Math.max(...myReviews.map((r) => toMs(r.submittedAt as string)))
+  const myLatestReview = Math.max(-Infinity, ...myReviews.map((r) => toMs(r.submittedAt as string)))
   const hasUnansweredReply = pr.threads.some((thread) => {
     const mine = thread.comments.filter((c) => c.author === me)
     if (mine.length === 0) return false
     const seenAt = Math.max(myLatestReview, ...mine.map(commentTime))
     return thread.comments.some((c) => c.author !== me && !c.isBot && commentTime(c) > seenAt && !reactedBy(c.reactions, me))
   })
-  return hasUnansweredReply ? 'responses' : 'awaiting'
+  if (hasUnansweredReply) return 'responses'
+
+  if (myReviews.length === 0) {
+    const reviewedByOthers = pr.reviews.some(
+      (r) => r.author !== pr.author && r.author !== me && !r.isBot && r.submittedAt && r.state !== 'PENDING' && r.state !== 'DISMISSED',
+    )
+    if (reviewedByOthers) return 'reviewed'
+    // Assigned to someone else to review. Being assigned myself keeps it available to me.
+    return pr.assignees.some((a) => a !== pr.author && a !== me) ? 'inReview' : 'available'
+  }
+  return 'awaiting'
 }
