@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import type { PullRequest } from '../types'
+import { myPrStatus, otherPrStatus } from './status'
+
+const ME = 'me'
+
+function pr(overrides: Partial<PullRequest> = {}): PullRequest {
+  return {
+    repo: 'o/r',
+    number: 1,
+    title: 'PDJB-1: thing',
+    url: '',
+    author: 'alice',
+    authorIsBot: false,
+    isDraft: false,
+    createdAt: '2026-11-01T00:00:00Z',
+    reviewDecision: 'REVIEW_REQUIRED',
+    ci: 'success',
+    reviews: [],
+    threads: [],
+    comments: [],
+    reviewRequests: [],
+    ...overrides,
+  }
+}
+
+const t = (h: number) => `2026-11-10T${String(h).padStart(2, '0')}:00:00Z`
+const c = (author: string, at: string, reactions: { user: string; createdAt: string }[] = [], reviewSubmittedAt: string | null = null) => ({
+  author,
+  createdAt: at,
+  reviewSubmittedAt,
+  reactions,
+})
+const review = (author: string, state: PullRequest['reviews'][number]['state'], at: string, body = '', reactions: { user: string; createdAt: string }[] = []) => ({
+  author,
+  state,
+  body,
+  submittedAt: at,
+  reactions,
+})
+
+describe('myPrStatus', () => {
+  const mine = (o: Partial<PullRequest> = {}) => pr({ author: ME, ...o })
+
+  it('is draft when draft, regardless of comments', () => {
+    expect(myPrStatus(mine({ isDraft: true, threads: [{ isResolved: false, resolvedBy: null, comments: [c('bob', t(1))] }] }), ME)).toBe('draft')
+  })
+
+  it('is waiting with no activity', () => {
+    expect(myPrStatus(mine(), ME)).toBe('waiting')
+  })
+
+  it('needs addressing when a thread ends with someone else and no reaction', () => {
+    expect(myPrStatus(mine({ threads: [{ isResolved: false, resolvedBy: null, comments: [c('bob', t(1))] }] }), ME)).toBe('toAddress')
+  })
+
+  it('treats threads I replied to, reacted to or that are resolved as addressed', () => {
+    const p = mine({
+      threads: [
+        { isResolved: false, resolvedBy: null, comments: [c('bob', t(1)), c(ME, t(2))] },
+        { isResolved: false, resolvedBy: null, comments: [c('bob', t(1), [{ user: ME, createdAt: t(2) }])] },
+        { isResolved: true, resolvedBy: 'bob', comments: [c('bob', t(1))] },
+      ],
+    })
+    expect(myPrStatus(p, ME)).toBe('waiting')
+  })
+
+  it('needs addressing for a top-level comment or review body not followed by my comment', () => {
+    expect(myPrStatus(mine({ comments: [c('bob', t(1))] }), ME)).toBe('toAddress')
+    expect(myPrStatus(mine({ comments: [c('bob', t(1)), c(ME, t(2))] }), ME)).toBe('waiting')
+    expect(myPrStatus(mine({ reviews: [review('bob', 'CHANGES_REQUESTED', t(1), 'please fix')] }), ME)).toBe('toAddress')
+    expect(myPrStatus(mine({ reviews: [review('bob', 'COMMENTED', t(1), 'hmm', [{ user: ME, createdAt: t(2) }])] }), ME)).toBe('waiting')
+  })
+
+  it('ignores approval bodies and empty review bodies', () => {
+    const p = mine({ reviewDecision: 'APPROVED', reviews: [review('bob', 'APPROVED', t(1), 'LGTM'), review('carol', 'COMMENTED', t(1), '')] })
+    expect(myPrStatus(p, ME)).toBe('ready')
+  })
+
+  it('treats review summaries as addressed when the review has threads or the reviewer later approved', () => {
+    const withThreads = mine({
+      reviews: [{ ...review('bob', 'COMMENTED', t(1), 'A couple of comments'), id: 'r1' }],
+      threads: [{ isResolved: true, resolvedBy: ME, comments: [{ ...c('bob', t(1)), reviewId: 'r1' }] }],
+    })
+    expect(myPrStatus(withThreads, ME)).toBe('waiting')
+    const summaryThenSeparateInline = mine({
+      reviews: [{ ...review('bob', 'COMMENTED', t(1), 'A couple of comments'), id: 'r1' }],
+      threads: [{ isResolved: true, resolvedBy: ME, comments: [{ ...c('bob', t(1), [], t(2)), reviewId: 'r2' }] }],
+    })
+    expect(myPrStatus(summaryThenSeparateInline, ME)).toBe('waiting')
+    const approvedLater = mine({ reviews: [review('bob', 'CHANGES_REQUESTED', t(1), 'fix this'), review('bob', 'APPROVED', t(3))] })
+    expect(myPrStatus(approvedLater, ME)).toBe('waiting')
+  })
+
+  it('is not ready when approved but comments outstanding', () => {
+    expect(myPrStatus(mine({ reviewDecision: 'APPROVED', comments: [c('bob', t(1))] }), ME)).toBe('toAddress')
+  })
+
+  it('falls back to latest reviews when there is no review decision', () => {
+    expect(myPrStatus(mine({ reviewDecision: null, reviews: [review('bob', 'APPROVED', t(1))] }), ME)).toBe('ready')
+    expect(
+      myPrStatus(mine({ reviewDecision: null, reviews: [review('bob', 'APPROVED', t(1)), review('carol', 'CHANGES_REQUESTED', t(2))] }), ME),
+    ).toBe('waiting')
+  })
+})
+
+describe('otherPrStatus', () => {
+  const myThread = (extra: ReturnType<typeof c>[] = [], resolved: { isResolved: boolean; resolvedBy: string | null } = { isResolved: false, resolvedBy: null }) => ({
+    ...resolved,
+    comments: [c(ME, t(1), [], t(2)), ...extra],
+  })
+
+  it('is available when I have not reviewed', () => {
+    expect(otherPrStatus(pr({ comments: [c(ME, t(1))] }), ME)).toBe('available')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'PENDING', t(1))] }), ME)).toBe('available')
+  })
+
+  it('is awaiting when nothing has happened since my review', () => {
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread()] }), ME)).toBe('awaiting')
+  })
+
+  it('detects replies in my threads after my review', () => {
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([c('alice', t(3))])] }), ME)).toBe('responses')
+  })
+
+  it('ignores replies I have since responded to', () => {
+    const p = pr({ reviews: [review(ME, 'COMMENTED', t(2)), review(ME, 'APPROVED', t(4))], threads: [myThread([c('alice', t(3))])] })
+    expect(otherPrStatus(p, ME)).toBe('awaiting')
+  })
+
+  it('detects reactions to my comments', () => {
+    const p = pr({
+      reviews: [review(ME, 'COMMENTED', t(2))],
+      threads: [{ isResolved: false, resolvedBy: null, comments: [c(ME, t(1), [{ user: 'alice', createdAt: t(3) }], t(2))] }],
+    })
+    expect(otherPrStatus(p, ME)).toBe('responses')
+  })
+
+  it('detects my threads resolved by someone else, until I re-review', () => {
+    const resolved = { isResolved: true, resolvedBy: 'alice' }
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([], resolved)] }), ME)).toBe('responses')
+    expect(
+      otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2)), review(ME, 'APPROVED', t(5))], threads: [myThread([], resolved)] }), ME),
+    ).toBe('awaiting')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([], { isResolved: true, resolvedBy: ME })] }), ME)).toBe(
+      'awaiting',
+    )
+  })
+
+  it('detects author top-level comments and re-requests after my review', () => {
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], comments: [c('alice', t(3))] }), ME)).toBe('responses')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], comments: [c('bob', t(3))] }), ME)).toBe('awaiting')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], reviewRequests: [{ reviewer: ME, createdAt: t(3) }] }), ME)).toBe('responses')
+  })
+})

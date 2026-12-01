@@ -1,0 +1,59 @@
+import { useCallback, useState } from 'react'
+import { config } from './config'
+import { Header } from './components/Header'
+import { useDashboard, useNow } from './components/hooks'
+import { Leaderboard } from './components/Leaderboard'
+import { PrColumn } from './components/PrColumn'
+import { RatioSlider } from './components/RatioSlider'
+import { TokenGate } from './components/TokenGate'
+import { columnSplit, ratioColour } from './logic/ratio'
+
+const TOKEN_KEY = 'pr-dashboard.token'
+
+export default function App() {
+  const [token, setToken] = useState(
+    () => localStorage.getItem(TOKEN_KEY) ?? (import.meta.env.DEV ? (import.meta.env.VITE_DEV_TOKEN as string | undefined) : null) ?? null,
+  )
+
+  const signOut = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY)
+    setToken(null)
+  }, [])
+
+  if (!token) {
+    return (
+      <TokenGate
+        onToken={(t) => {
+          localStorage.setItem(TOKEN_KEY, t)
+          setToken(t)
+        }}
+      />
+    )
+  }
+  return <DashboardView token={token} onSignOut={signOut} />
+}
+
+function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => void }) {
+  const { data, error, loading, updatedAt, refresh } = useDashboard(token, onSignOut)
+  const now = useNow()
+  const ratio = data?.window.ratio ?? null
+  const split = columnSplit(ratio, config.splitClamp) * 100
+
+  return (
+    <div className="app" style={{ '--c': ratioColour(ratio) } as React.CSSProperties}>
+      <Header data={data} now={now} updatedAt={updatedAt} loading={loading} error={error} onRefresh={refresh} onSignOut={onSignOut} />
+      <RatioSlider
+        ratio={ratio}
+        reviewed={data?.window.reviewed ?? 0}
+        raised={data?.window.raised ?? 0}
+        days={config.ratioWindowWorkingDays}
+      />
+      <main className="columns" style={{ gridTemplateColumns: `${split}% ${100 - split}%` }}>
+        <PrColumn title="My PRs" cards={data?.myCards ?? []} now={now} />
+        <div className="divider" style={{ left: `${split}%` }} />
+        <PrColumn title="Others' PRs" cards={data?.otherCards ?? []} now={now} showAuthor />
+      </main>
+      <Leaderboard entries={data?.leaderboard ?? []} />
+    </div>
+  )
+}

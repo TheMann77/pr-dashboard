@@ -1,0 +1,70 @@
+import { relativeTime } from '../logic/dates'
+import type { Dashboard } from '../logic/dashboard'
+
+interface Props {
+  data?: Dashboard
+  now: Date
+  updatedAt?: Date
+  loading: boolean
+  error?: string
+  onRefresh: () => void
+  onSignOut: () => void
+}
+
+const repoShort = (repo: string) => repo.split('/')[1].replace(/^prsdb-/, '')
+
+export function Header({ data, now, updatedAt, loading, error, onRefresh, onSignOut }: Props) {
+  const weekday = now.toLocaleDateString('en-GB', { weekday: 'long' })
+  const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
+  return (
+    <header className="header">
+      <div className="header-side">
+        <Stat label="Current ticket" value={data?.currentTicket ?? '—'} accent />
+        <div className="stat">
+          <div className="stat-label">Latest PR</div>
+          <div className="stat-multi">
+            {(data?.latestPrs ?? []).map((p) => (
+              <span key={p.repo}>
+                <span className="muted">{repoShort(p.repo)}</span> <span className="mono">#{p.number ?? '—'}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="header-centre">
+        <div className="weekday">{weekday}</div>
+        <div className="date">{date}</div>
+        <div className={`status-line ${error ? 'has-error' : ''}`}>
+          <span className={`live-dot ${loading ? 'busy' : ''}`} />
+          {error ? (
+            <span title={error}>refresh failed</span>
+          ) : (
+            <span>{updatedAt ? `updated ${relativeTime(updatedAt.toISOString(), now)}` : 'loading…'}</span>
+          )}
+          <button className="icon-btn" onClick={onRefresh} title="Refresh now" aria-label="Refresh now">
+            ⟳
+          </button>
+          <button className="icon-btn" onClick={onSignOut} title="Disconnect token" aria-label="Disconnect token">
+            ⏻
+          </button>
+        </div>
+      </div>
+
+      <div className="header-side right">
+        <Stat label="PRs raised" value={data?.allTime.raised ?? '—'} />
+        <Stat label="PRs reviewed" value={data?.allTime.reviewed ?? '—'} />
+      </div>
+    </header>
+  )
+}
+
+function Stat({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
+  return (
+    <div className="stat">
+      <div className="stat-label">{label}</div>
+      <div className={`stat-value ${accent ? 'accent-text' : ''}`}>{value}</div>
+    </div>
+  )
+}

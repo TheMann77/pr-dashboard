@@ -1,0 +1,115 @@
+import type { Comment, PullRequest, Reaction, Review } from '../types'
+import { toMs } from './dates'
+
+const SUMMARY_WINDOW_MS = 2 * 60 * 60 * 1000
+
+export type MyStatus = 'draft' | 'toAddress' | 'ready' | 'waiting'
+export type OtherStatus = 'available' | 'responses' | 'awaiting'
+export type Emphasis = 'action' | 'normal' | 'dim'
+
+export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
+  draft: 'Draft',
+  toAddress: 'Comments to address',
+  ready: 'Ready',
+  waiting: 'Waiting on review',
+  available: 'Available to review',
+  responses: 'Responses to my review',
+  awaiting: 'Reviewed · no responses',
+}
+
+export function emphasisOf(status: MyStatus | OtherStatus): Emphasis {
+  if (status === 'toAddress' || status === 'responses') return 'action'
+  if (status === 'waiting' || status === 'awaiting') return 'dim'
+  return 'normal'
+}
+
+const reactedBy = (reactions: Reaction[], user: string) => reactions.some((r) => r.user === user)
+
+function isApproved(pr: PullRequest): boolean {
+  if (pr.reviewDecision) return pr.reviewDecision === 'APPROVED'
+  // No branch protection: fall back to each reviewer's latest opinionated review.
+  const latest = new Map<string, string>()
+  for (const r of pr.reviews) {
+    if (r.author === pr.author || !r.submittedAt) continue
+    if (r.state === 'APPROVED' || r.state === 'CHANGES_REQUESTED' || r.state === 'DISMISSED') latest.set(r.author, r.state)
+  }
+  const states = [...latest.values()]
+  return states.includes('APPROVED') && !states.includes('CHANGES_REQUESTED')
+}
+
+export function hasUnaddressedComments(pr: PullRequest, me: string): boolean {
+  for (const thread of pr.threads) {
+    if (thread.isResolved) continue
+    const last = thread.comments[thread.comments.length - 1]
+    if (last && last.author !== me && !reactedBy(last.reactions, me)) return true
+  }
+
+  const myLatestTopLevel = Math.max(-Infinity, ...pr.comments.filter((c) => c.author === me).map((c) => toMs(c.createdAt)))
+  const threadComments = pr.threads.flatMap((t) => t.comments)
+  // Reviewers often post a summary then inline comments as separate reviews, so look for nearby threads too.
+  const hasInlineThreads = (r: Review) =>
+    threadComments.some(
+      (c) =>
+        (r.id && c.reviewId === r.id) ||
+        (c.author === r.author && Math.abs(toMs(c.reviewSubmittedAt ?? c.createdAt) - toMs(r.submittedAt!)) <= SUMMARY_WINDOW_MS),
+    )
+  const laterApprovalBy = (author: string, at: string) =>
+    pr.reviews.some((r) => r.author === author && r.state === 'APPROVED' && r.submittedAt && toMs(r.submittedAt) > toMs(at))
+  // Review summary bodies only count when there are no inline threads alongside them (those are tracked per thread)
+  // and the reviewer hasn't approved since.
+  const topLevelFromOthers = [
+    ...pr.comments.filter((c) => c.author !== me).map((c) => ({ at: c.createdAt, reactions: c.reactions })),
+    ...pr.reviews
+      .filter(
+        (r) =>
+          r.author !== me &&
+          r.submittedAt &&
+          (r.state === 'COMMENTED' || r.state === 'CHANGES_REQUESTED') &&
+          r.body.trim() !== '' &&
+          !hasInlineThreads(r) &&
+          !laterApprovalBy(r.author, r.submittedAt),
+      )
+      .map((r) => ({ at: r.submittedAt as string, reactions: r.reactions })),
+  ]
+  return topLevelFromOthers.some((c) => !reactedBy(c.reactions, me) && myLatestTopLevel < toMs(c.at))
+}
+
+export function myPrStatus(pr: PullRequest, me: string): MyStatus {
+  if (pr.isDraft) return 'draft'
+  if (hasUnaddressedComments(pr, me)) return 'toAddress'
+  if (isApproved(pr)) return 'ready'
+  return 'waiting'
+}
+
+const commentTime = (c: Comment) => toMs(c.reviewSubmittedAt ?? c.createdAt)
+
+export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
+  const myReviews = pr.reviews.filter((r) => r.author === me && r.submittedAt && r.state !== 'PENDING')
+  if (myReviews.length === 0) return 'available'
+
+  const myThreadComments = pr.threads.flatMap((t) => t.comments.filter((c) => c.author === me))
+  const myTopLevel = pr.comments.filter((c) => c.author === me)
+  const mySeenAt = Math.max(
+    ...myReviews.map((r) => toMs(r.submittedAt as string)),
+    ...myThreadComments.map(commentTime),
+    ...myTopLevel.map((c) => toMs(c.createdAt)),
+  )
+  const isNew = (iso: string) => toMs(iso) > mySeenAt
+
+  for (const thread of pr.threads) {
+    const mine = thread.comments.filter((c) => c.author === me)
+    if (mine.length === 0) continue
+    if (thread.comments.some((c) => c.author !== me && isNew(c.createdAt))) return 'responses'
+    const myLatestInThread = Math.max(...mine.map(commentTime))
+    if (thread.isResolved && thread.resolvedBy && thread.resolvedBy !== me && myLatestInThread >= mySeenAt) return 'responses'
+  }
+
+  if (pr.comments.some((c) => c.author === pr.author && isNew(c.createdAt))) return 'responses'
+
+  const myReactables = [...myReviews, ...myThreadComments, ...myTopLevel]
+  if (myReactables.some((x) => x.reactions.some((r) => r.user !== me && isNew(r.createdAt)))) return 'responses'
+
+  if (pr.reviewRequests.some((rr) => rr.reviewer === me && isNew(rr.createdAt))) return 'responses'
+
+  return 'awaiting'
+}

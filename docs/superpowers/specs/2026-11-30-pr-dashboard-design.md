@@ -1,0 +1,68 @@
+# PR Dashboard – Design
+
+Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/prsdb-webapp` and `communitiesuk/prsdb-infra`.
+
+## Architecture
+- React + TypeScript + Vite single-page app, hosted on GitHub Pages (deployed by a GitHub Actions workflow).
+- The browser calls the GitHub GraphQL API directly. A personal access token (fine-grained, public-repo read only, or a classic token with no scopes) is pasted once and stored only in `localStorage`.
+- "Me" = the token's `viewer.login`.
+- Auto-refresh every 3 minutes, plus a manual refresh button.
+- All settings (repos, people categories, thresholds, ignored users) live in `src/config.ts`.
+
+## Layout (fits 100vh, no page scroll; columns scroll internally if needed)
+- **Top centre:** day of week (large) with the date below it.
+- **Top left:** current ticket (highest `PDJB-####` across recent PR titles) and the latest PR number per repo.
+- **Top right:** all-time PRs raised (open non-draft + merged) and all-time PRs reviewed (others' PRs with at least one review submitted by me).
+- **Ratio slider:** reviewed ÷ raised over the last 5 working days (today plus the 4 previous weekdays).
+  - Log scale: position = 0.5 + log2(r)/4, clamped to 0..1, so 0.5 → 25%, 1 → 50%, 2 → 75%.
+  - Colour hue goes from green (r = 1) to amber (r = 0.5 or 2) to red (r ≤ 0.25 or ≥ 4).
+  - Edge cases: raised = 0 and reviewed > 0 shows ∞ at the right; both = 0 shows "–" in neutral grey at the centre.
+- **Columns:** my PRs on the left, others' PRs on the right. The split follows the slider position, clamped to 20–80%.
+- **Bottom – "Due to review":** for each person, working days since my last review of one of their PRs, sorted with the longest first. Colours use per-category thresholds (green ≤ g, amber ≤ a, red beyond):
+  - team devs 2/4
+  - other devs 5/10
+  - non-devs 10/20
+
+## Statuses
+Bots and ignored users (e.g. `yiddisherkop`) are ignored everywhere.
+
+### My open PRs (first match wins)
+1. **Draft** – `isDraft`.
+2. **Comments to address** (action) – any of:
+   - an unresolved review thread whose last comment is by someone else and isn't reacted to by me;
+   - a top-level comment from someone else, or a COMMENTED/CHANGES_REQUESTED review body from someone else, with no later top-level comment from me and no reaction from me. Review bodies are ignored when there are inline threads from the same reviewer within 2 hours (they're tracked per thread) or the reviewer has approved since.
+3. **Ready** – approved (`reviewDecision = APPROVED`) and nothing outstanding.
+4. **Waiting on review** (dimmed) – everything else.
+
+### Others' open, non-draft PRs (release and dependabot PRs included)
+- `mySeenAt` = the latest of my review submissions and my comments on the PR.
+- **Available to review** – no submitted review by me.
+- **Responses to my review** (action) – any of:
+  - a reply by someone else, after `mySeenAt`, in a thread I commented in;
+  - a top-level comment by the author after `mySeenAt`;
+  - a reaction by someone else, after `mySeenAt`, on one of my comments or reviews;
+  - a thread I commented in that was resolved by someone else, where I've had no activity since my latest comment in that thread;
+  - my review re-requested after `mySeenAt`.
+  - New commits alone do not count.
+- **Reviewed, awaiting response** (dimmed) – otherwise.
+
+### CI
+Shown on every card from the last commit's `statusCheckRollup`:
+- red ❗ for FAILURE/ERROR
+- orange spinner for PENDING/EXPECTED
+
+## Cards
+Each card shows the ticket number, PR title (without the ticket prefix), status chip, CI icon and raised time (small). Others' cards also show the author. Action cards glow with an accent; dimmed cards are faded. Cards are sorted action → normal → dimmed, then newest first.
+
+## Data fetching
+1. One summary query (aliases):
+   - per repo: latest 50 PRs (for the ticket/PR numbers) and open PRs (light fields);
+   - search counts for the all-time stats;
+   - searches for my PRs created in the window and the PRs I've reviewed (for the ratio and the leaderboard).
+2. A detail query per open PR (in parallel) for threads, comments, reactions and timeline, to keep under GraphQL node limits.
+
+## Future (supported by static hosting)
+Expandable sections and a rolling ratio graph can both be computed client-side from GitHub history.
+
+## Testing
+Pure logic (`src/logic/*`: dates, ratio, statuses, leaderboard, tickets) is unit-tested with Vitest using fixtures.

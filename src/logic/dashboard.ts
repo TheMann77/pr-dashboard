@@ -1,0 +1,70 @@
+import type { DashboardConfig } from '../config'
+import type { PullRequest, RawDashboard } from '../types'
+import { toMs, workingWindowStart } from './dates'
+import { buildLeaderboard, type LeaderboardEntry } from './leaderboard'
+import { computeRatio } from './ratio'
+import { emphasisOf, myPrStatus, otherPrStatus, type Emphasis, type MyStatus, type OtherStatus } from './status'
+import { highestTicket, parseTitle } from './tickets'
+
+export interface Card {
+  pr: PullRequest
+  ticket: string | null
+  title: string
+  status: MyStatus | OtherStatus
+  emphasis: Emphasis
+}
+
+export interface Dashboard {
+  me: string
+  currentTicket: string | null
+  latestPrs: { repo: string; number: number | null }[]
+  allTime: { raised: number; reviewed: number }
+  window: { start: Date; raised: number; reviewed: number; ratio: number | null }
+  myCards: Card[]
+  otherCards: Card[]
+  leaderboard: LeaderboardEntry[]
+}
+
+const EMPHASIS_ORDER: Record<Emphasis, number> = { action: 0, normal: 1, dim: 2 }
+
+function sortCards(cards: Card[]): Card[] {
+  return cards.sort(
+    (a, b) => EMPHASIS_ORDER[a.emphasis] - EMPHASIS_ORDER[b.emphasis] || toMs(b.pr.createdAt) - toMs(a.pr.createdAt),
+  )
+}
+
+export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfig): Dashboard {
+  const { me } = raw
+  const start = workingWindowStart(now, cfg.ratioWindowWorkingDays)
+  const inWindow = (iso: string) => toMs(iso) >= start.getTime()
+
+  const raised = raw.myRecentPrs.filter((p) => !p.isDraft && p.state !== 'CLOSED' && inWindow(p.createdAt)).length
+  const reviewed = raw.reviewedPrs.filter((p) => p.myReviewTimes.some(inWindow)).length
+
+  const ignored = new Set(cfg.ignoredUsers)
+  const toCard = (pr: PullRequest, status: MyStatus | OtherStatus): Card => ({
+    pr,
+    ...parseTitle(pr.title, cfg.ticketPrefix),
+    status,
+    emphasis: emphasisOf(status),
+  })
+
+  const myCards = raw.openPrs.filter((pr) => pr.author === me).map((pr) => toCard(pr, myPrStatus(pr, me)))
+  const otherCards = raw.openPrs
+    .filter((pr) => pr.author !== me && !pr.isDraft && !ignored.has(pr.author))
+    .map((pr) => toCard(pr, otherPrStatus(pr, me)))
+
+  return {
+    me,
+    currentTicket: highestTicket(
+      raw.repoLatest.flatMap((r) => r.recentTitles),
+      cfg.ticketPrefix,
+    ),
+    latestPrs: raw.repoLatest.map((r) => ({ repo: r.repo, number: r.latestPr })),
+    allTime: raw.allTime,
+    window: { start, raised, reviewed, ratio: computeRatio(reviewed, raised) },
+    myCards: sortCards(myCards),
+    otherCards: sortCards(otherCards),
+    leaderboard: buildLeaderboard(raw.reviewedPrs, me, now, cfg),
+  }
+}

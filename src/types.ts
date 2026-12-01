@@ -1,0 +1,80 @@
+// Domain model. Bot and ignored-user activity is stripped out before it gets here.
+
+export interface Reaction {
+  user: string
+  createdAt: string
+}
+
+export interface Comment {
+  author: string
+  createdAt: string
+  // For review-thread comments: when the containing review was submitted (pending drafts are created earlier).
+  reviewSubmittedAt: string | null
+  reviewId?: string | null
+  reactions: Reaction[]
+}
+
+export interface Thread {
+  isResolved: boolean
+  resolvedBy: string | null
+  comments: Comment[]
+}
+
+export type ReviewState = 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED' | 'PENDING'
+
+export interface Review {
+  id?: string
+  author: string
+  state: ReviewState
+  body: string
+  submittedAt: string | null
+  reactions: Reaction[]
+}
+
+export type CiState = 'success' | 'failure' | 'pending' | 'none'
+
+export type ReviewDecision = 'APPROVED' | 'CHANGES_REQUESTED' | 'REVIEW_REQUIRED' | null
+
+export interface ReviewRequest {
+  reviewer: string
+  createdAt: string
+}
+
+export interface PullRequest {
+  repo: string
+  number: number
+  title: string
+  url: string
+  author: string
+  authorIsBot: boolean
+  isDraft: boolean
+  createdAt: string
+  reviewDecision: ReviewDecision
+  ci: CiState
+  reviews: Review[]
+  threads: Thread[]
+  comments: Comment[]
+  reviewRequests: ReviewRequest[]
+}
+
+export interface ReviewedPr {
+  author: string
+  authorIsBot: boolean
+  // Submitted times of my reviews on this PR.
+  myReviewTimes: string[]
+}
+
+export interface WindowPr {
+  isDraft: boolean
+  state: 'OPEN' | 'CLOSED' | 'MERGED'
+  createdAt: string
+}
+
+export interface RawDashboard {
+  me: string
+  repoLatest: { repo: string; latestPr: number | null; recentTitles: string[] }[]
+  allTime: { raised: number; reviewed: number }
+  myRecentPrs: WindowPr[]
+  reviewedPrs: ReviewedPr[]
+  openPrs: PullRequest[]
+}
