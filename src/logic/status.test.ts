@@ -140,14 +140,18 @@ describe('otherPrStatus', () => {
   it('ignores replies I have since responded to', () => {
     const p = pr({ reviews: [review(ME, 'COMMENTED', t(2)), review(ME, 'APPROVED', t(4))], threads: [myThread([c('alice', t(3))])] })
     expect(otherPrStatus(p, ME)).toBe('awaiting')
+    const reacted = pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([c('alice', t(3), [{ user: ME, createdAt: t(4) }])])] })
+    expect(otherPrStatus(reacted, ME)).toBe('awaiting')
+    const replied = pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([c('alice', t(3)), c(ME, t(4))])] })
+    expect(otherPrStatus(replied, ME)).toBe('awaiting')
   })
 
-  it('detects reactions to my comments', () => {
+  it('does not count reactions to my comments', () => {
     const p = pr({
       reviews: [review(ME, 'COMMENTED', t(2))],
       threads: [{ isResolved: false, resolvedBy: null, comments: [c(ME, t(1), [{ user: 'alice', createdAt: t(3) }], t(2))] }],
     })
-    expect(otherPrStatus(p, ME)).toBe('responses')
+    expect(otherPrStatus(p, ME)).toBe('awaiting')
   })
 
   it('does not treat a thread resolved by someone else as a response', () => {
@@ -155,9 +159,8 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread([], resolved)] }), ME)).toBe('awaiting')
   })
 
-  it('detects author top-level comments and re-requests after my review', () => {
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], comments: [c('alice', t(3))] }), ME)).toBe('responses')
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], comments: [c('bob', t(3))] }), ME)).toBe('awaiting')
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], reviewRequests: [{ reviewer: ME, createdAt: t(3) }] }), ME)).toBe('responses')
+  it('does not count author top-level comments or re-requests', () => {
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], comments: [c('alice', t(3))] }), ME)).toBe('awaiting')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], reviewRequests: [{ reviewer: ME, createdAt: t(3) }] }), ME)).toBe('awaiting')
   })
 })

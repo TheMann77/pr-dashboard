@@ -36,15 +36,10 @@ Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) i
 4. **Waiting on review** (dimmed) – everything else.
 
 ### Others' open, non-draft PRs (release and dependabot PRs included)
-- `mySeenAt` = the latest of my review submissions and my comments on the PR.
 - **Available to review** – no submitted review by me or anyone else (other than the author or a bot).
 - **Reviewed** (dimmed) – no submitted review by me, but someone else has reviewed it.
-- **Responses to my review** (action) – any of:
-  - a reply by someone else, after `mySeenAt`, in a thread I commented in;
-  - a top-level comment by the author after `mySeenAt`;
-  - a reaction by someone else, after `mySeenAt`, on one of my comments or reviews;
-  - my review re-requested after `mySeenAt`.
-  - New commits alone, or someone resolving one of my threads, do not count.
+- **Responses to my review** (action) – a reply by someone else (not a bot) in a thread I commented in, which I haven't reacted to, posted after both my latest comment in that thread and my latest review.
+  - Reactions to my comments, top-level comments, review re-requests, new commits and resolved threads do not count.
 - **Reviewed, awaiting response** (dimmed) – otherwise.
 
 ### CI

@@ -94,27 +94,14 @@ export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
     return reviewedByOthers ? 'reviewed' : 'available'
   }
 
-  const myThreadComments = pr.threads.flatMap((t) => t.comments.filter((c) => c.author === me))
-  const myTopLevel = pr.comments.filter((c) => c.author === me)
-  const mySeenAt = Math.max(
-    ...myReviews.map((r) => toMs(r.submittedAt as string)),
-    ...myThreadComments.map(commentTime),
-    ...myTopLevel.map((c) => toMs(c.createdAt)),
-  )
-  const isNew = (iso: string) => toMs(iso) > mySeenAt
-
-  for (const thread of pr.threads) {
+  // Only replies to my review comments count, and only until I reply in that thread, react to the reply,
+  // or submit another review. Reactions to my comments, top-level comments and re-requests don't count.
+  const myLatestReview = Math.max(...myReviews.map((r) => toMs(r.submittedAt as string)))
+  const hasUnansweredReply = pr.threads.some((thread) => {
     const mine = thread.comments.filter((c) => c.author === me)
-    if (mine.length === 0) continue
-    if (thread.comments.some((c) => c.author !== me && !c.isBot && isNew(c.createdAt))) return 'responses'
-  }
-
-  if (pr.comments.some((c) => c.author === pr.author && isNew(c.createdAt))) return 'responses'
-
-  const myReactables = [...myReviews, ...myThreadComments, ...myTopLevel]
-  if (myReactables.some((x) => x.reactions.some((r) => r.user !== me && isNew(r.createdAt)))) return 'responses'
-
-  if (pr.reviewRequests.some((rr) => rr.reviewer === me && isNew(rr.createdAt))) return 'responses'
-
-  return 'awaiting'
+    if (mine.length === 0) return false
+    const seenAt = Math.max(myLatestReview, ...mine.map(commentTime))
+    return thread.comments.some((c) => c.author !== me && !c.isBot && commentTime(c) > seenAt && !reactedBy(c.reactions, me))
+  })
+  return hasUnansweredReply ? 'responses' : 'awaiting'
 }
