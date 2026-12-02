@@ -482,6 +482,9 @@ a {
 .status-available {
   --s: var(--teal);
 }
+.status-reviewing {
+  --s: var(--amber);
+}
 
 .card-top,
 .card-bottom {

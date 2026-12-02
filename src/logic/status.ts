@@ -4,7 +4,7 @@ import { toMs } from './dates'
 const SUMMARY_WINDOW_MS = 2 * 60 * 60 * 1000
 
 export type MyStatus = 'draft' | 'queued' | 'toAddress' | 'ready' | 'waiting'
-export type OtherStatus = 'available' | 'inReview' | 'reviewed' | 'responses' | 'awaiting'
+export type OtherStatus = 'available' | 'reviewing' | 'inReview' | 'reviewed' | 'responses' | 'awaiting'
 export type Emphasis = 'action' | 'normal' | 'dim'
 
 export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
@@ -14,6 +14,7 @@ export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
   ready: 'Ready',
   waiting: 'Waiting on review',
   available: 'Available to review',
+  reviewing: 'Reviewing',
   inReview: 'In review',
   reviewed: 'Reviewed',
   responses: 'Responses to my review',
@@ -115,8 +116,9 @@ export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
       (r) => r.author !== pr.author && r.author !== me && !r.isBot && r.submittedAt && r.state !== 'PENDING' && r.state !== 'DISMISSED',
     )
     if (reviewedByOthers) return 'reviewed'
-    // Assigned to someone else to review. Being assigned myself keeps it available to me.
-    return pr.assignees.some((a) => a !== pr.author && a !== me) ? 'inReview' : 'available'
+    if (pr.assignees.includes(me)) return 'reviewing'
+    // Assigned to someone else to review.
+    return pr.assignees.some((a) => a !== pr.author) ? 'inReview' : 'available'
   }
   return 'awaiting'
 }

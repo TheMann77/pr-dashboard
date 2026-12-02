@@ -137,8 +137,14 @@ describe('otherPrStatus', () => {
 
   it('is in review when assigned to someone other than the author or me', () => {
     expect(otherPrStatus(pr({ assignees: ['bob'] }), ME)).toBe('inReview')
-    expect(otherPrStatus(pr({ assignees: ['alice', ME] }), ME)).toBe('available')
+    expect(otherPrStatus(pr({ assignees: ['alice'] }), ME)).toBe('available')
     expect(otherPrStatus(pr({ assignees: ['bob'], reviews: [review('bob', 'APPROVED', t(1))] }), ME)).toBe('reviewed')
+  })
+
+  it('is reviewing when I am assigned and have not reviewed yet', () => {
+    expect(otherPrStatus(pr({ assignees: ['alice', ME] }), ME)).toBe('reviewing')
+    expect(otherPrStatus(pr({ assignees: ['bob', ME] }), ME)).toBe('reviewing')
+    expect(otherPrStatus(pr({ assignees: [ME], reviews: [review(ME, 'APPROVED', t(1))] }), ME)).toBe('awaiting')
   })
 
   it('treats comments without a submitted review as not reviewed, unless someone replied', () => {

@@ -38,13 +38,14 @@ Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) i
 
 ### Others' open, non-draft PRs (release and dependabot PRs included)
 - **Available to review** – no submitted review by me or anyone else (other than the author or a bot).
-- **In review** (dimmed) – would be available, but assigned to someone other than the author (and other than me; being assigned myself keeps it available). Assignees come from the summary query.
+- **Reviewing** (normal, amber) – would be available (or in review), but I'm one of the assignees.
+- **In review** (dimmed) – would be available, but assigned to someone other than the author. Assignees come from the summary query.
 - **Reviewed** (dimmed) – no submitted review by me, but someone else has reviewed it.
 - **Responses to my review** (action) – checked first. A reply by someone else (not a bot) in an unresolved thread I commented in, which I haven't reacted to, posted after both my latest comment in that thread and my latest review. This applies even if I only left comments without submitting a review.
   - Reactions to my comments, top-level comments, review re-requests, new commits and resolved threads do not count.
 - **Reviewed, awaiting response** (dimmed) – otherwise.
 
-A review of mine only counts as submitted if it is an approval, a change request, or a comment review with summary text. GitHub stores single inline comments and thread replies as comment reviews with no body, so those count as comments only. Without a submitted review, the PR follows the Available / In review / Reviewed rules above. The same rule applies to every "reviewed" count: the all-time count, the ratio and its history, and "Due to review". The all-time count comes from the reviewed-PR search, which fetches up to 500 PRs.
+A review of mine only counts as submitted if it is an approval, a change request, or a comment review with summary text. GitHub stores single inline comments and thread replies as comment reviews with no body, so those count as comments only. Without a submitted review, the PR follows the Available / Reviewing / In review / Reviewed rules above. The same rule applies to every "reviewed" count: the all-time count, the ratio and its history, and "Due to review". The all-time count comes from the reviewed-PR search, which fetches up to 500 PRs.
 
 ### CI
 Shown on every card from the last commit's `statusCheckRollup` (fetched in the summary query):
