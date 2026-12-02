@@ -20,7 +20,6 @@ export const SUMMARY_QUERY = (repos: string[], me: string, windowStart: string) 
     ${repoBlocks}
     merged: search(type: ISSUE, first: 0, query: "is:pr author:${me} is:merged ${repoQ}") { issueCount }
     openReady: search(type: ISSUE, first: 0, query: "is:pr author:${me} is:open draft:false ${repoQ}") { issueCount }
-    reviewedCount: search(type: ISSUE, first: 0, query: "is:pr reviewed-by:${me} -author:${me} ${repoQ}") { issueCount }
     myRecent: search(type: ISSUE, first: 100, query: "is:pr author:${me} created:>=${windowStart} ${repoQ}") {
       nodes { ... on PullRequest { isDraft state createdAt } }
     }
@@ -32,7 +31,7 @@ export const REVIEWED_QUERY = (repos: string[], me: string) => `query($after: St
     .map((r) => `repo:${r}`)
     .join(' ')} sort:updated-desc") {
     pageInfo { hasNextPage endCursor }
-    nodes { ... on PullRequest { ${ACTOR} reviews(last: 20, author: "${me}") { nodes { state submittedAt } } } }
+    nodes { ... on PullRequest { ${ACTOR} reviews(last: 20, author: "${me}") { nodes { state body submittedAt } } } }
   }
 }`
 

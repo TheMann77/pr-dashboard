@@ -141,4 +141,14 @@ describe('leaderboard', () => {
       { login: 'AEPR', category: 'team', days: 3, heat: 'amber' },
     ])
   })
+
+  it('ignores PRs where I only commented without submitting a review', () => {
+    const entries = buildLeaderboard(
+      [{ author: 'alice', authorIsBot: false, myReviewTimes: [] }],
+      'TheMann77',
+      MON,
+      { ...config, people: { TomHanmer29: 'team' } },
+    )
+    expect(entries.map((e) => e.login)).toEqual(['TomHanmer29'])
+  })
 })

@@ -88,11 +88,15 @@ export function myPrStatus(pr: PullRequest, me: string): MyStatus {
 
 const commentTime = (c: Comment) => toMs(c.reviewSubmittedAt ?? c.createdAt)
 
+/**
+ * Approvals, change requests and comment reviews with summary text. GitHub records single inline comments and
+ * thread replies as COMMENTED reviews with no body; those are just comments.
+ */
+export const isSubmittedReview = (r: { state: string; body: string }) =>
+  r.state !== 'PENDING' && (r.state !== 'COMMENTED' || r.body.trim() !== '')
+
 export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
-  // GitHub records single inline comments and thread replies as COMMENTED reviews with no body; those are just comments.
-  const myReviews = pr.reviews.filter(
-    (r) => r.author === me && r.submittedAt && r.state !== 'PENDING' && (r.state !== 'COMMENTED' || r.body.trim() !== ''),
-  )
+  const myReviews = pr.reviews.filter((r) => r.author === me && r.submittedAt && isSubmittedReview(r))
 
   // Only replies to my review comments count, and only until I reply in that thread, react to the reply,
   // or submit another review. Reactions to my comments, top-level comments and re-requests don't count.

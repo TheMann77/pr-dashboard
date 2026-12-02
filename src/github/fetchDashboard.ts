@@ -1,6 +1,7 @@
 import type { DashboardConfig } from '../config'
 import type { CiState, Comment, PullRequest, RawDashboard, Reaction, Review, ReviewedPr, Thread, WindowPr } from '../types'
 import { GitHubAuthError, graphql, mapLimit, RateLimitError } from './client'
+import { isSubmittedReview } from '../logic/status'
 import { isFresh, loadDetailCache, saveDetailCache, type CachedDetail } from './detailCache'
 import { PR_DETAIL_QUERY, REVIEWED_QUERY, SUMMARY_QUERY } from './queries'
 
@@ -46,7 +47,7 @@ interface RawPr {
   timelineItems: Nodes<{ createdAt?: string; requestedReviewer?: { login?: string } | null }>
 }
 
-type RawReviewedPr = { author: Actor; reviews: Nodes<{ state: string; submittedAt: string | null }> }
+type RawReviewedPr = { author: Actor; reviews: Nodes<{ state: string; body: string; submittedAt: string | null }> }
 
 const isBot = (a: Actor) => !a || a.__typename === 'Bot' || a.login.endsWith('[bot]')
 
@@ -145,7 +146,7 @@ async function fetchReviewed(token: string, cfg: DashboardConfig, me: string): P
       out.push({
         author: n.author.login,
         authorIsBot: isBot(n.author),
-        myReviewTimes: n.reviews.nodes.filter((r) => r.submittedAt && r.state !== 'PENDING').map((r) => r.submittedAt!),
+        myReviewTimes: n.reviews.nodes.filter((r) => r.submittedAt && isSubmittedReview(r)).map((r) => r.submittedAt!),
       })
     }
     if (!data.reviewed.pageInfo.hasNextPage) break
@@ -213,7 +214,7 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
       latestPr: data.latest.nodes[0]?.number ?? null,
       recentTitles: data.latest.nodes.map((n) => n.title),
     })),
-    allTime: { raised: count('merged') + count('openReady'), reviewed: count('reviewedCount') },
+    allTime: { raised: count('merged') + count('openReady'), reviewed: reviewedPrs.filter((p) => p.myReviewTimes.length > 0).length },
     myRecentPrs: (summary.myRecent as Nodes<WindowPr>).nodes,
     reviewedPrs,
     openPrs,

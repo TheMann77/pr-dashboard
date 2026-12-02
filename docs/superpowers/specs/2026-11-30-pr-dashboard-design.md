@@ -44,7 +44,7 @@ Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) i
   - Reactions to my comments, top-level comments, review re-requests, new commits and resolved threads do not count.
 - **Reviewed, awaiting response** (dimmed) – otherwise.
 
-A review of mine only counts as submitted if it is an approval, a change request, or a comment review with summary text. GitHub stores single inline comments and thread replies as comment reviews with no body, so those count as comments only. Without a submitted review, the PR follows the Available / In review / Reviewed rules above.
+A review of mine only counts as submitted if it is an approval, a change request, or a comment review with summary text. GitHub stores single inline comments and thread replies as comment reviews with no body, so those count as comments only. Without a submitted review, the PR follows the Available / In review / Reviewed rules above. The same rule applies to every "reviewed" count: the all-time count, the ratio and its history, and "Due to review". The all-time count comes from the reviewed-PR search, which fetches up to 500 PRs.
 
 ### CI
 Shown on every card from the last commit's `statusCheckRollup` (fetched in the summary query):

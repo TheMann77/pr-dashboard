@@ -27,7 +27,7 @@ export function buildLeaderboard(
   for (const login of Object.keys(cfg.people)) if (!ignored.has(login)) lastReview.set(login, -Infinity)
 
   for (const pr of reviewed) {
-    if (pr.authorIsBot || ignored.has(pr.author)) continue
+    if (pr.authorIsBot || ignored.has(pr.author) || pr.myReviewTimes.length === 0) continue
     const latest = Math.max(-Infinity, ...pr.myReviewTimes.map((t) => Date.parse(t)))
     lastReview.set(pr.author, Math.max(lastReview.get(pr.author) ?? -Infinity, latest))
   }
