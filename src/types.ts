@@ -58,6 +58,8 @@ export interface PullRequest {
   ci: CiState
   inMergeQueue: boolean
   assignees: string[]
+  // Users with a pending review request (GitHub removes a request once that person reviews).
+  requestedReviewers: string[]
   reviews: Review[]
   threads: Thread[]
   comments: Comment[]
@@ -67,8 +69,9 @@ export interface PullRequest {
 export interface ReviewedPr {
   author: string
   authorIsBot: boolean
-  // Submitted times of my reviews on this PR.
+  // Submitted times of my reviews on this PR, and of lone review comments (not a submitted review).
   myReviewTimes: string[]
+  myCommentTimes: string[]
 }
 
 export interface WindowPr {
@@ -88,7 +91,7 @@ export interface OpenBranch {
 export interface RawDashboard {
   me: string
   repoLatest: { repo: string; latestPr: number | null; recentTitles: string[] }[]
-  allTime: { raised: number; reviewed: number }
+  allTime: { raised: number }
   myRecentPrs: WindowPr[]
   reviewedPrs: ReviewedPr[]
   openPrs: PullRequest[]

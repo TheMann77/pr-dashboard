@@ -16,6 +16,7 @@ interface SummaryRepo {
     isDraft: boolean
     isInMergeQueue: boolean
     assignees: Nodes<{ login: string }>
+    reviewRequests: Nodes<{ requestedReviewer: { login?: string } | null }>
     updatedAt: string
     baseRefName: string
     headRefName: string
@@ -74,7 +75,7 @@ export function mapCi(state: string | undefined): CiState {
   }
 }
 
-export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt' | 'inMergeQueue' | 'assignees'> {
+export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt' | 'inMergeQueue' | 'assignees' | 'requestedReviewers'> {
   const ignored = new Set(ignoredUsers)
   const keep = (a: Actor): a is { login: string } => !isBot(a) && !ignored.has(a!.login)
   const keepIncludingBots = (a: Actor): a is { login: string } => !!a && !ignored.has(a.login)
@@ -149,10 +150,12 @@ async function fetchReviewed(token: string, cfg: DashboardConfig, me: string): P
     )
     for (const n of data.reviewed.nodes) {
       if (!n.author) continue
+      const mine = n.reviews.nodes.filter((r) => r.submittedAt && r.state !== 'PENDING')
       out.push({
         author: n.author.login,
         authorIsBot: isBot(n.author),
-        myReviewTimes: n.reviews.nodes.filter((r) => r.submittedAt && isSubmittedReview(r)).map((r) => r.submittedAt!),
+        myReviewTimes: mine.filter((r) => isSubmittedReview(r)).map((r) => r.submittedAt!),
+        myCommentTimes: mine.filter((r) => !isSubmittedReview(r)).map((r) => r.submittedAt!),
       })
     }
     if (!data.reviewed.pageInfo.hasNextPage) break
@@ -180,6 +183,7 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
         ci: mapCi(p.commits.nodes[0]?.commit.statusCheckRollup?.state),
         inMergeQueue: p.isInMergeQueue,
         assignees: p.assignees.nodes.map((a) => a.login),
+        requestedReviewers: p.reviewRequests.nodes.flatMap((r) => r.requestedReviewer?.login ?? []),
       })),
   )
 
@@ -190,11 +194,12 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
   for (const key of cache.keys()) if (!openKeys.has(key)) cache.delete(key)
   let openPrs: PullRequest[]
   try {
-    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, assignees }) => {
+    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, assignees, requestedReviewers }) => {
       const key = `${repo}#${number}`
       const cached = cache.get(key)
       const previous = cached
-      if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci, updatedAt, inMergeQueue, assignees }
+      const live = { ci, updatedAt, inMergeQueue, assignees, requestedReviewers }
+      if (isFresh(cached, updatedAt, me, fetchedAt, cfg.rules)) return { ...cached.pr, ...live }
       const [owner, name] = repo.split('/')
       let data: { repository: { pullRequest: RawPr } }
       try {
@@ -202,9 +207,9 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
       } catch (e) {
         // One PR failing shouldn't fail the whole refresh: show its last known details until the next one.
         if (!previous || e instanceof GitHubAuthError || e instanceof RateLimitError) throw e
-        return { ...previous.pr, ci, updatedAt, inMergeQueue, assignees }
+        return { ...previous.pr, ...live }
       }
-      const pr = { ...mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci), updatedAt, inMergeQueue, assignees }
+      const pr = { ...mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci), ...live }
       cache.set(key, { updatedAt, fetchedAt, pr })
       return pr
     })
@@ -220,7 +225,7 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
       latestPr: data.latest.nodes[0]?.number ?? null,
       recentTitles: data.latest.nodes.map((n) => n.title),
     })),
-    allTime: { raised: count('merged') + count('openReady'), reviewed: reviewedPrs.filter((p) => p.myReviewTimes.length > 0).length },
+    allTime: { raised: count('merged') + count('openReady') },
     myRecentPrs: (summary.myRecent as Nodes<WindowPr>).nodes,
     reviewedPrs,
     openPrs,

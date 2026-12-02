@@ -64,7 +64,7 @@ describe('ratio history', () => {
     const at = (day: number) => new Date(2026, 10, day, 12).toISOString()
     const pr = (day: number, state: 'OPEN' | 'CLOSED' = 'OPEN') => ({ isDraft: false, state, createdAt: at(day) })
     const myPrs = [pr(30), pr(25), pr(20), pr(26, 'CLOSED')]
-    const reviewed = [23, 26, 30].map((d) => ({ author: 'x', authorIsBot: false, myReviewTimes: [at(d)] }))
+    const reviewed = [23, 26, 30].map((d) => ({ author: 'x', authorIsBot: false, myReviewTimes: [at(d)], myCommentTimes: [] }))
     // Now: Tue 24 onwards → 2/2. End of Fri 27: Mon 23–Fri 27 → 2/1. End of Thu 26: Fri 20–Thu 26 → 2/2.
     expect(ratioHistory(myPrs, reviewed, MON, 5, 2)).toEqual([1, 2, 1])
   })
@@ -125,11 +125,11 @@ describe('leaderboard', () => {
   it('lists configured people, ignores me/ignored/bots, sorts by days with never first, and colours by category', () => {
     const entries = buildLeaderboard(
       [
-        { author: 'AEPR', authorIsBot: false, myReviewTimes: ['2026-11-25T10:00:00Z'] },
-        { author: 'AEPR', authorIsBot: false, myReviewTimes: ['2026-11-20T10:00:00Z'] },
-        { author: 'rowanhill', authorIsBot: false, myReviewTimes: ['2026-11-23T10:00:00Z'] },
-        { author: 'dependabot', authorIsBot: true, myReviewTimes: ['2026-11-01T10:00:00Z'] },
-        { author: 'yiddisherkop', authorIsBot: false, myReviewTimes: ['2026-11-01T10:00:00Z'] },
+        { author: 'AEPR', authorIsBot: false, myReviewTimes: ['2026-11-25T10:00:00Z'], myCommentTimes: [] },
+        { author: 'AEPR', authorIsBot: false, myReviewTimes: ['2026-11-20T10:00:00Z'], myCommentTimes: [] },
+        { author: 'rowanhill', authorIsBot: false, myReviewTimes: ['2026-11-23T10:00:00Z'], myCommentTimes: [] },
+        { author: 'dependabot', authorIsBot: true, myReviewTimes: ['2026-11-01T10:00:00Z'], myCommentTimes: [] },
+        { author: 'yiddisherkop', authorIsBot: false, myReviewTimes: ['2026-11-01T10:00:00Z'], myCommentTimes: [] },
       ],
       'TheMann77',
       MON,
@@ -144,7 +144,7 @@ describe('leaderboard', () => {
 
   it('ignores PRs where I only commented without submitting a review', () => {
     const entries = buildLeaderboard(
-      [{ author: 'alice', authorIsBot: false, myReviewTimes: [] }],
+      [{ author: 'alice', authorIsBot: false, myReviewTimes: [], myCommentTimes: [] }],
       'TheMann77',
       MON,
       { ...config, people: { TomHanmer29: 'team' } },

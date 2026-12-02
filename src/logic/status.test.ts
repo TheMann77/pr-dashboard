@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PullRequest } from '../types'
+import { defaultRules } from '../config'
 import { myPrStatus, otherPrStatus } from './status'
 
 const ME = 'me'
@@ -19,6 +20,7 @@ function pr(overrides: Partial<PullRequest> = {}): PullRequest {
     ci: 'success',
     inMergeQueue: false,
     assignees: [],
+    requestedReviewers: [],
     reviews: [],
     threads: [],
     comments: [],
@@ -190,8 +192,60 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([c('alice', t(3))], resolved)] }), ME)).toBe('awaiting')
   })
 
-  it('does not count author top-level comments or re-requests', () => {
+  it('does not count author top-level comments', () => {
     expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], comments: [c('alice', t(3))] }), ME)).toBe('awaiting')
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], reviewRequests: [{ reviewer: ME, createdAt: t(3) }] }), ME)).toBe('awaiting')
+  })
+
+  it('is review requested when my review is requested, including re-requests after reviewing', () => {
+    expect(otherPrStatus(pr({ requestedReviewers: [ME], assignees: ['bob'], reviews: [review('bob', 'APPROVED', t(1))] }), ME)).toBe('requested')
+    expect(otherPrStatus(pr({ requestedReviewers: ['bob'] }), ME)).toBe('available')
+    const rerequested = pr({ requestedReviewers: [ME], reviews: [review(ME, 'APPROVED', t(2))] })
+    expect(otherPrStatus(rerequested, ME)).toBe('requested')
+    expect(otherPrStatus(rerequested, ME, { ...defaultRules, reviewRequested: false })).toBe('available')
+    expect(otherPrStatus(rerequested, ME, { ...defaultRules, rereviewRequests: false })).toBe('awaiting')
+    // Replies to my comments still come first.
+    expect(otherPrStatus(pr({ requestedReviewers: [ME], reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([c('alice', t(3))])] }), ME)).toBe('responses')
+  })
+})
+
+describe('configurable rules', () => {
+  const off = (k: keyof typeof defaultRules) => ({ ...defaultRules, [k]: false })
+  const on = (k: keyof typeof defaultRules) => ({ ...defaultRules, [k]: true })
+  const mine = (o: Partial<PullRequest> = {}) => pr({ author: ME, ...o })
+  const myThread = (extra: ReturnType<typeof c>[] = [], isResolved = false) => ({ isResolved, resolvedBy: null, comments: [c(ME, t(1), [], t(2)), ...extra] })
+  const summary = review(ME, 'COMMENTED', t(2), 'Summary')
+
+  it('my reactions only address comments when reactionAddresses is on', () => {
+    const p = mine({ threads: [{ isResolved: false, resolvedBy: null, comments: [c('bob', t(1), [{ user: ME, createdAt: t(2) }])] }], comments: [c('carol', t(1), [{ user: ME, createdAt: t(2) }])] })
+    expect(myPrStatus(p, ME)).toBe('waiting')
+    expect(myPrStatus(p, ME, off('reactionAddresses'))).toBe('toAddress')
+  })
+
+  it('bot threads only need addressing when botThreads is on', () => {
+    const p = mine({ threads: [{ isResolved: false, resolvedBy: null, comments: [{ ...c('copilot', t(1)), isBot: true }] }] })
+    expect(myPrStatus(p, ME)).toBe('toAddress')
+    expect(myPrStatus(p, ME, off('botThreads'))).toBe('waiting')
+  })
+
+  it('resolved threads need action when ignoreResolved is off', () => {
+    expect(myPrStatus(mine({ threads: [{ isResolved: true, resolvedBy: 'bob', comments: [c('bob', t(1))] }] }), ME, off('ignoreResolved'))).toBe('toAddress')
+    expect(otherPrStatus(pr({ reviews: [summary], threads: [myThread([c('alice', t(3))], true)] }), ME, off('ignoreResolved'))).toBe('responses')
+  })
+
+  it('my reactions only answer replies when reactionAnswersReply is on', () => {
+    const p = pr({ reviews: [summary], threads: [myThread([c('alice', t(3), [{ user: ME, createdAt: t(4) }])])] })
+    expect(otherPrStatus(p, ME)).toBe('awaiting')
+    expect(otherPrStatus(p, ME, off('reactionAnswersReply'))).toBe('responses')
+  })
+
+  it('lone review comments count as reviewing when commentsCountAsReview is on', () => {
+    const p = pr({ reviews: [review(ME, 'COMMENTED', t(2))], threads: [myThread()] })
+    expect(otherPrStatus(p, ME)).toBe('available')
+    expect(otherPrStatus(p, ME, on('commentsCountAsReview'))).toBe('awaiting')
+  })
+
+  it('others reviewing or being assigned only grey out a PR when their rules are on', () => {
+    expect(otherPrStatus(pr({ reviews: [review('bob', 'APPROVED', t(1))] }), ME, off('reviewedByOthersDims'))).toBe('available')
+    expect(otherPrStatus(pr({ assignees: ['bob'] }), ME, off('assignedDims'))).toBe('available')
   })
 })

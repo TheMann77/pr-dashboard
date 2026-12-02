@@ -7,7 +7,12 @@ Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/
 - The browser calls the GitHub GraphQL API directly. A personal access token (fine-grained, public-repo read only, or a classic token with no scopes) is pasted once and stored only in `localStorage`.
 - "Me" = the token's `viewer.login`.
 - Auto-refresh every minute (about 3 API points when nothing has changed), plus a manual refresh button.
-- All settings (repos, people categories, thresholds, ignored users) live in `src/config.ts`. People categories and ignored users can be overridden per browser from the ⚙ settings panel (stored in localStorage `pr-dashboard.settings.v1`). Changing categories only re-renders. Changing ignored users clears the PR detail cache and refetches, because ignored users are filtered out at fetch time. The Display tab holds display preferences: "Split follows the ratio" (on by default; off keeps the columns 50/50).
+- All settings (repos, people categories, thresholds, ignored users) live in `src/config.ts`. People categories and ignored users can be overridden per browser from the ⚙ settings panel (stored in localStorage `pr-dashboard.settings.v1`). Changing categories only re-renders. Changing ignored users clears the PR detail cache and refetches, because ignored users are filtered out at fetch time. The settings panel has four tabs:
+  - **People** – categories and ignored users.
+  - **Rules** – toggles for the status rules below (defaults in `defaultRules`): reactions address comments, bot threads need addressing, review requests need action, re-requests reopen a review, reactions answer replies, grey out PRs others have reviewed, grey out PRs assigned to others, ignore resolved threads (all on), and lone comments count as reviews (off). Rules only change how fetched data is presented, so no refetch is needed.
+  - **Timings** – the ratio window (a refetch, as a longer window needs older PRs), the card-age amber/red days, and the Due to review amber/red days per category.
+  - **Display** – "Split follows the ratio" (on by default; off keeps the columns 50/50).
+  - "Reset to defaults" resets only the current tab. Settings missing from older saved settings fall back to their defaults.
 
 ## Layout (fits 100vh, no page scroll; columns scroll internally if needed)
 - **Top centre:** day of week (large) with the date below it.
@@ -31,21 +36,23 @@ Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) i
 1. **Draft** – `isDraft`.
 2. **Queued** (orange) – in the merge queue (`isInMergeQueue`, from the summary query so it's always fresh).
 3. **Comments to address** (action) – any of:
-   - an unresolved review thread whose last comment is by someone else and isn't reacted to by me;
+   - an unresolved review thread whose last comment is by someone else and isn't reacted to by me (rules can make resolved threads count, reactions not count, or bot comments not count);
    - a top-level comment from someone else, or a COMMENTED/CHANGES_REQUESTED review body from someone else, with no later top-level comment from me and no reaction from me. Review bodies are ignored when there are inline threads from the same reviewer within 2 hours (they're tracked per thread) or the reviewer has approved since.
 4. **Ready** – approved (`reviewDecision = APPROVED`) and nothing outstanding.
 5. **Waiting on review** (dimmed) – everything else.
 
 ### Others' open, non-draft PRs (release and dependabot PRs included)
+- **Review requested** (action, sky blue) – my review is requested (a pending request, from the summary query) and I haven't reviewed since. GitHub clears the request when I review, so a pending request alongside my review is a re-request and also counts (rule-controlled). If the review-request rule is off, a re-request makes it Available instead.
 - **Available to review** – no submitted review by me or anyone else (other than the author or a bot).
 - **Reviewing** (normal, amber) – would be available (or in review), but I'm one of the assignees.
 - **In review** (dimmed) – would be available, but assigned to someone other than the author. Assignees come from the summary query.
 - **Reviewed** (dimmed) – no submitted review by me, but someone else has reviewed it.
+- Precedence: Responses, then Review requested, then Reviewed, Reviewing, In review and Available. Reviewed and In review can each be turned off in Rules.
 - **Responses to my review** (action) – checked first. A reply by someone else (not a bot) in an unresolved thread I commented in, which I haven't reacted to, posted after both my latest comment in that thread and my latest review. This applies even if I only left comments without submitting a review.
-  - Reactions to my comments, top-level comments, review re-requests, new commits and resolved threads do not count.
+  - Reactions to my comments, top-level comments, new commits and resolved threads do not count. My reaction to a reply counts as answering it (rule-controlled).
 - **Reviewed, awaiting response** (dimmed) – otherwise.
 
-A review of mine only counts as submitted if it is an approval, a change request, or a comment review with summary text. GitHub stores single inline comments and thread replies as comment reviews with no body, so those count as comments only. Without a submitted review, the PR follows the Available / Reviewing / In review / Reviewed rules above. The same rule applies to every "reviewed" count: the all-time count, the ratio and its history, and "Due to review". The all-time count comes from the reviewed-PR search, which fetches up to 500 PRs.
+A review of mine only counts as submitted if it is an approval, a change request, or a comment review with summary text. GitHub stores single inline comments and thread replies as comment reviews with no body, so those count as comments only. Without a submitted review, the PR follows the Available / Reviewing / In review / Reviewed rules above. The "Lone comments count as reviews" rule makes any non-pending review of mine count. The reviewed-PR search keeps my lone comment times separately, so toggling it doesn't refetch. The same rule applies to every "reviewed" count: the all-time count, the ratio and its history, and "Due to review". The all-time count comes from the reviewed-PR search, which fetches up to 500 PRs.
 
 ### CI
 Shown on every card from the last commit's `statusCheckRollup` (fetched in the summary query):

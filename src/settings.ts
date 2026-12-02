@@ -1,4 +1,4 @@
-import { config, type Category, type DashboardConfig } from './config'
+import { config, defaultRules, type Category, type DashboardConfig, type Rules } from './config'
 
 /** Display preferences that don't affect what's fetched. */
 export interface Prefs {
@@ -6,21 +6,38 @@ export interface Prefs {
   splitFollowsRatio: boolean
 }
 
+/** Numeric settings: the ratio window and colour thresholds. */
+export type Limits = Pick<DashboardConfig, 'ratioWindowWorkingDays' | 'inactivityDays' | 'thresholds'>
+
 /** Per-browser overrides of the built-in config, edited in the settings panel. */
 export interface Settings {
   people: Record<string, Category>
   ignoredUsers: string[]
   prefs: Prefs
+  rules: Rules
+  limits: Limits
 }
 
 const STORAGE_KEY = 'pr-dashboard.settings.v1'
 
 export const defaultPrefs = (): Prefs => ({ splitFollowsRatio: true })
 
+export const defaultLimits = (): Limits => ({
+  ratioWindowWorkingDays: config.ratioWindowWorkingDays,
+  inactivityDays: { ...config.inactivityDays },
+  thresholds: {
+    team: { ...config.thresholds.team },
+    dev: { ...config.thresholds.dev },
+    nonDev: { ...config.thresholds.nonDev },
+  },
+})
+
 export const defaultSettings = (): Settings => ({
   people: { ...config.people },
   ignoredUsers: [...config.ignoredUsers],
   prefs: defaultPrefs(),
+  rules: { ...defaultRules },
+  limits: defaultLimits(),
 })
 
 export function loadSettings(): Settings {
@@ -28,8 +45,24 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return defaultSettings()
     const s = JSON.parse(raw) as Partial<Settings>
-    // Preferences added later fall back to their defaults.
-    return { people: s.people ?? {}, ignoredUsers: s.ignoredUsers ?? [], prefs: { ...defaultPrefs(), ...s.prefs } }
+    // Settings added later fall back to their defaults.
+    const d = defaultLimits()
+    const l: Partial<Limits> = s.limits ?? {}
+    return {
+      people: s.people ?? {},
+      ignoredUsers: s.ignoredUsers ?? [],
+      prefs: { ...defaultPrefs(), ...s.prefs },
+      rules: { ...defaultRules, ...s.rules },
+      limits: {
+        ratioWindowWorkingDays: l.ratioWindowWorkingDays ?? d.ratioWindowWorkingDays,
+        inactivityDays: { ...d.inactivityDays, ...l.inactivityDays },
+        thresholds: {
+          team: { ...d.thresholds.team, ...l.thresholds?.team },
+          dev: { ...d.thresholds.dev, ...l.thresholds?.dev },
+          nonDev: { ...d.thresholds.nonDev, ...l.thresholds?.nonDev },
+        },
+      },
+    }
   } catch {
     return defaultSettings()
   }
@@ -41,6 +74,8 @@ export function saveSettings(s: Settings): void {
 
 export const applySettings = (cfg: DashboardConfig, s: Settings): DashboardConfig => ({
   ...cfg,
+  ...s.limits,
   people: s.people,
   ignoredUsers: s.ignoredUsers,
+  rules: s.rules,
 })

@@ -1,3 +1,4 @@
+import type { Rules } from '../config'
 import { myPrStatus, otherPrStatus } from '../logic/status'
 import type { PullRequest } from '../types'
 
@@ -15,13 +16,14 @@ const MINUTE = 60 * 1000
 /**
  * How long cached details stay valid while the PR's updatedAt is unchanged. Reactions and (possibly) thread
  * resolutions don't bump updatedAt, so PRs where those matter are re-checked on a timer:
- * - PRs needing my action: reacting clears them, so re-check on every refresh;
+ * - PRs needing my action: reacting clears them, so re-check on every refresh (review requests come from the
+ *   summary query, so they're always fresh);
  * - my PRs: my own reactions mark comments as addressed, so check often;
  * - others' PRs I've reviewed/commented on: re-check occasionally as a safety net;
  * - others' PRs I'm not involved in: status only depends on reviews, which do bump updatedAt.
  */
-export function recheckAfterMs(pr: PullRequest, me: string): number {
-  const needsAction = pr.author === me ? myPrStatus(pr, me) === 'toAddress' : otherPrStatus(pr, me) === 'responses'
+export function recheckAfterMs(pr: PullRequest, me: string, rules?: Rules): number {
+  const needsAction = pr.author === me ? myPrStatus(pr, me, rules) === 'toAddress' : otherPrStatus(pr, me, rules) === 'responses'
   if (needsAction) return 0
   if (pr.author === me) return 5 * MINUTE
   const involved =
@@ -31,8 +33,8 @@ export function recheckAfterMs(pr: PullRequest, me: string): number {
   return involved ? 30 * MINUTE : Infinity
 }
 
-export function isFresh(entry: CachedDetail | undefined, updatedAt: string, me: string, now: number): entry is CachedDetail {
-  return !!entry && entry.updatedAt === updatedAt && now - entry.fetchedAt < recheckAfterMs(entry.pr, me)
+export function isFresh(entry: CachedDetail | undefined, updatedAt: string, me: string, now: number, rules?: Rules): entry is CachedDetail {
+  return !!entry && entry.updatedAt === updatedAt && now - entry.fetchedAt < recheckAfterMs(entry.pr, me, rules)
 }
 
 export function loadDetailCache(): Map<string, CachedDetail> {

@@ -5,6 +5,40 @@ export interface Thresholds {
   amber: number
 }
 
+/** What counts as needing action, a review, etc. Editable in the settings panel. */
+export interface Rules {
+  // My PRs: my reaction to a comment counts as addressing it.
+  reactionAddresses: boolean
+  // My PRs: bot (e.g. Copilot) review threads need addressing.
+  botThreads: boolean
+  // Both sides: resolved threads never need action.
+  ignoreResolved: boolean
+  // Others' PRs: my reaction to a reply counts as answering it.
+  reactionAnswersReply: boolean
+  // Lone review comments (not a submitted review) count as reviewing.
+  commentsCountAsReview: boolean
+  // Others' PRs: grey out once someone else has reviewed it.
+  reviewedByOthersDims: boolean
+  // Others' PRs: grey out when assigned to someone other than the author.
+  assignedDims: boolean
+  // Others' PRs: a pending review request for me needs action.
+  reviewRequested: boolean
+  // Others' PRs: a request after I've already reviewed counts too.
+  rereviewRequests: boolean
+}
+
+export const defaultRules: Rules = {
+  reactionAddresses: true,
+  botThreads: true,
+  ignoreResolved: true,
+  reactionAnswersReply: true,
+  commentsCountAsReview: false,
+  reviewedByOthersDims: true,
+  assignedDims: true,
+  reviewRequested: true,
+  rereviewRequests: true,
+}
+
 export interface DashboardConfig {
   repos: string[]
   ticketPrefix: string
@@ -19,6 +53,7 @@ export interface DashboardConfig {
   inactivityDays: { amber: number; red: number }
   refreshMs: number
   splitClamp: [number, number]
+  rules: Rules
 }
 
 export const config: DashboardConfig = {
@@ -51,4 +86,5 @@ export const config: DashboardConfig = {
   inactivityDays: { amber: 3, red: 5 },
   refreshMs: 60 * 1000,
   splitClamp: [0.2, 0.8],
+  rules: defaultRules,
 }

@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react'
-import type { Category } from '../config'
-import { defaultPrefs, defaultSettings, type Prefs, type Settings } from '../settings'
+import { defaultRules, type Category, type Rules } from '../config'
+import { defaultLimits, defaultPrefs, defaultSettings, type Prefs, type Settings } from '../settings'
 
 type Choice = Category | 'ignore'
-type Tab = 'people' | 'display'
+type Tab = 'people' | 'rules' | 'timings' | 'display'
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'people', label: 'People' },
+  { value: 'rules', label: 'Rules' },
+  { value: 'timings', label: 'Timings' },
+  { value: 'display', label: 'Display' },
+]
 
 const PREFS: { key: keyof Prefs; label: string; hint: string }[] = [
   {
@@ -12,6 +18,86 @@ const PREFS: { key: keyof Prefs; label: string; hint: string }[] = [
     hint: 'Move the divider between my PRs and others’ PRs to the slider’s dot. Off keeps it in the middle.',
   },
 ]
+
+const RULES: { group: string; items: { key: keyof Rules; label: string; hint: string }[] }[] = [
+  {
+    group: 'My PRs',
+    items: [
+      { key: 'reactionAddresses', label: 'Reactions address comments', hint: 'Reacting to a comment (e.g. 👍) counts as dealing with it.' },
+      { key: 'botThreads', label: 'Bot comments need addressing', hint: 'Unresolved Copilot and other bot threads count as comments to address.' },
+    ],
+  },
+  {
+    group: 'Others’ PRs',
+    items: [
+      { key: 'reviewRequested', label: 'Review requests need action', hint: 'Show Review requested when someone asks for my review.' },
+      { key: 'rereviewRequests', label: 'Re-requests reopen a review', hint: 'A request after I’ve reviewed means it needs reviewing again.' },
+      { key: 'reactionAnswersReply', label: 'Reactions answer replies', hint: 'Reacting to a reply to my review comment counts as responding.' },
+      { key: 'reviewedByOthersDims', label: 'Grey out PRs others have reviewed', hint: 'Show Reviewed once someone else has submitted a review.' },
+      { key: 'assignedDims', label: 'Grey out PRs assigned to others', hint: 'Show In review when someone other than the author is assigned.' },
+    ],
+  },
+  {
+    group: 'Both',
+    items: [
+      { key: 'ignoreResolved', label: 'Ignore resolved threads', hint: 'Resolved conversations never need action.' },
+      {
+        key: 'commentsCountAsReview',
+        label: 'Lone comments count as reviews',
+        hint: 'Count review comments made without submitting a review, in statuses, the ratio and Due to review.',
+      },
+    ],
+  },
+]
+
+const CATEGORY_LABEL: Record<Category, string> = { team: 'Team', dev: 'Dev', nonDev: 'Lead' }
+
+function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="pref">
+      <span className="pref-text">
+        <span className="pref-label">{label}</span>
+        <span className="pref-hint">{hint}</span>
+      </span>
+      <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  )
+}
+
+/** Whole number of days; keeps its own text so the field can be cleared while typing. */
+function DaysInput({ value, onChange, caption }: { value: number; onChange: (v: number) => void; caption?: string }) {
+  const [text, setText] = useState(String(value))
+  useEffect(() => setText(String(value)), [value])
+  return (
+    <label className="days">
+      {caption && <span className="days-caption">{caption}</span>}
+      <input
+        type="number"
+        min={1}
+        max={60}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          const n = Number(e.target.value)
+          if (Number.isInteger(n) && n >= 1 && n <= 60) onChange(n)
+        }}
+        onBlur={() => setText(String(value))}
+      />
+    </label>
+  )
+}
+
+function Row({ label, hint, children }: { label: string; hint: string; children: React.ReactNode }) {
+  return (
+    <div className="pref">
+      <span className="pref-text">
+        <span className="pref-label">{label}</span>
+        <span className="pref-hint">{hint}</span>
+      </span>
+      {children}
+    </div>
+  )
+}
 
 const CHOICES: { value: Choice; label: string }[] = [
   { value: 'team', label: 'Team' },
@@ -50,6 +136,8 @@ export function SettingsPanel({ settings, seen, me, onSave, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('people')
   const [rows, setRows] = useState(() => toRows(settings))
   const [prefs, setPrefs] = useState(settings.prefs)
+  const [rules, setRules] = useState(settings.rules)
+  const [limits, setLimits] = useState(settings.limits)
   const [newLogin, setNewLogin] = useState('')
 
   useEffect(() => {
@@ -80,9 +168,9 @@ export function SettingsPanel({ settings, seen, me, onSave, onClose }: Props) {
       <div className="modal" role="dialog" aria-label="Settings">
         <div className="modal-head">
           <div className="tabs" role="tablist">
-            {(['people', 'display'] as const).map((t) => (
-              <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-                {t === 'people' ? 'People' : 'Display'}
+            {TABS.map((t) => (
+              <button key={t.value} role="tab" aria-selected={tab === t.value} className={tab === t.value ? 'on' : ''} onClick={() => setTab(t.value)}>
+                {t.label}
               </button>
             ))}
           </div>
@@ -94,19 +182,48 @@ export function SettingsPanel({ settings, seen, me, onSave, onClose }: Props) {
         {tab === 'display' && (
           <div className="pref-list">
             {PREFS.map((p) => (
-              <label className="pref" key={p.key}>
-                <span className="pref-text">
-                  <span className="pref-label">{p.label}</span>
-                  <span className="pref-hint">{p.hint}</span>
-                </span>
-                <input
-                  type="checkbox"
-                  className="switch"
-                  checked={prefs[p.key]}
-                  onChange={(e) => setPrefs({ ...prefs, [p.key]: e.target.checked })}
-                />
-              </label>
+              <Toggle key={p.key} label={p.label} hint={p.hint} checked={prefs[p.key]} onChange={(v) => setPrefs({ ...prefs, [p.key]: v })} />
             ))}
+          </div>
+        )}
+
+        {tab === 'rules' && (
+          <div className="pref-list">
+            {RULES.map((g) => (
+              <section className="pref-group" key={g.group}>
+                <h3>{g.group}</h3>
+                {g.items.map((r) => (
+                  <Toggle key={r.key} label={r.label} hint={r.hint} checked={rules[r.key]} onChange={(v) => setRules({ ...rules, [r.key]: v })} />
+                ))}
+              </section>
+            ))}
+          </div>
+        )}
+
+        {tab === 'timings' && (
+          <div className="pref-list">
+            <p className="modal-hint">All in working days.</p>
+            <Row label="Ratio window" hint="How far back the review ratio counts.">
+              <DaysInput value={limits.ratioWindowWorkingDays} onChange={(v) => setLimits({ ...limits, ratioWindowWorkingDays: v })} />
+            </Row>
+            <Row label="Card age" hint="Days since a PR’s last activity at which its age turns amber, then red.">
+              <DaysInput caption="amber" value={limits.inactivityDays.amber} onChange={(v) => setLimits({ ...limits, inactivityDays: { ...limits.inactivityDays, amber: v } })} />
+              <DaysInput caption="red" value={limits.inactivityDays.red} onChange={(v) => setLimits({ ...limits, inactivityDays: { ...limits.inactivityDays, red: v } })} />
+            </Row>
+            <section className="pref-group">
+              <h3>Due to review</h3>
+              {(Object.keys(CATEGORY_LABEL) as Category[]).map((cat) => {
+                const th = limits.thresholds[cat]
+                const setTh = (t: Partial<typeof th>) => setLimits({ ...limits, thresholds: { ...limits.thresholds, [cat]: { ...th, ...t } } })
+                return (
+                  <Row key={cat} label={CATEGORY_LABEL[cat]} hint="Days since I last reviewed their PRs at which they turn amber, then red.">
+                    {/* Thresholds are the last green and last amber day, so the inputs show the day after. */}
+                    <DaysInput caption="amber" value={th.green + 1} onChange={(v) => setTh({ green: v - 1 })} />
+                    <DaysInput caption="red" value={th.amber + 1} onChange={(v) => setTh({ amber: v - 1 })} />
+                  </Row>
+                )
+              })}
+            </section>
           </div>
         )}
 
@@ -164,7 +281,12 @@ export function SettingsPanel({ settings, seen, me, onSave, onClose }: Props) {
         <div className="modal-foot">
           <button
             className="btn-ghost"
-            onClick={() => (tab === 'people' ? setRows(toRows(defaultSettings())) : setPrefs(defaultPrefs()))}
+            onClick={() => {
+              if (tab === 'people') setRows(toRows(defaultSettings()))
+              if (tab === 'rules') setRules({ ...defaultRules })
+              if (tab === 'timings') setLimits(defaultLimits())
+              if (tab === 'display') setPrefs(defaultPrefs())
+            }}
           >
             Reset to defaults
           </button>
@@ -172,7 +294,7 @@ export function SettingsPanel({ settings, seen, me, onSave, onClose }: Props) {
           <button className="btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={() => onSave({ ...fromRows(rows), prefs })}>
+          <button className="btn-primary" onClick={() => onSave({ ...fromRows(rows), prefs, rules, limits })}>
             Save
           </button>
         </div>

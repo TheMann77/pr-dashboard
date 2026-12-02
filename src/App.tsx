@@ -70,7 +70,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         ratio={ratio}
         reviewed={data?.window.reviewed ?? 0}
         raised={data?.window.raised ?? 0}
-        days={config.ratioWindowWorkingDays}
+        days={cfg.ratioWindowWorkingDays}
       />
       <main className="columns" style={{ gridTemplateColumns: `${split}% ${100 - split}%` }}>
         <RatioGraph history={data?.ratioHistory ?? []} />

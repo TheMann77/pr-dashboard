@@ -40,8 +40,12 @@ function sortCards(cards: Card[]): Card[] {
 
 export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfig): Dashboard {
   const { me } = raw
+  const { rules } = cfg
   const start = workingWindowStart(now, cfg.ratioWindowWorkingDays)
-  const window = windowCounts(raw.myRecentPrs, raw.reviewedPrs, start, Infinity)
+  const reviewedPrs = rules.commentsCountAsReview
+    ? raw.reviewedPrs.map((p) => ({ ...p, myReviewTimes: [...p.myReviewTimes, ...p.myCommentTimes] }))
+    : raw.reviewedPrs
+  const window = windowCounts(raw.myRecentPrs, reviewedPrs, start, Infinity)
 
   const ignored = new Set(cfg.ignoredUsers)
   const toCard = (pr: PullRequest, status: MyStatus | OtherStatus): Card => ({
@@ -52,10 +56,10 @@ export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfi
     inactivity: inactivity(pr.updatedAt, now, cfg.inactivityDays),
   })
 
-  const myCards = raw.openPrs.filter((pr) => pr.author === me).map((pr) => toCard(pr, myPrStatus(pr, me)))
+  const myCards = raw.openPrs.filter((pr) => pr.author === me).map((pr) => toCard(pr, myPrStatus(pr, me, rules)))
   const otherCards = raw.openPrs
     .filter((pr) => pr.author !== me && !pr.isDraft && !ignored.has(pr.author))
-    .map((pr) => toCard(pr, otherPrStatus(pr, me)))
+    .map((pr) => toCard(pr, otherPrStatus(pr, me, rules)))
 
   return {
     me,
@@ -64,11 +68,11 @@ export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfi
       cfg.ticketPrefix,
     ),
     latestPrs: raw.repoLatest.map((r) => ({ repo: r.repo, number: r.latestPr })),
-    allTime: raw.allTime,
+    allTime: { raised: raw.allTime.raised, reviewed: reviewedPrs.filter((p) => p.myReviewTimes.length > 0).length },
     window: { start, ...window },
-    ratioHistory: ratioHistory(raw.myRecentPrs, raw.reviewedPrs, now, cfg.ratioWindowWorkingDays, cfg.ratioHistoryWorkingDays),
+    ratioHistory: ratioHistory(raw.myRecentPrs, reviewedPrs, now, cfg.ratioWindowWorkingDays, cfg.ratioHistoryWorkingDays),
     myGroups: groupStacks(sortCards(myCards), raw.openBranches),
     otherGroups: groupStacks(sortCards(otherCards), raw.openBranches),
-    leaderboard: buildLeaderboard(raw.reviewedPrs, me, now, cfg),
+    leaderboard: buildLeaderboard(reviewedPrs, me, now, cfg),
   }
 }

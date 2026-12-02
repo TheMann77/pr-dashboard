@@ -14,6 +14,7 @@
   --amber: #fbbf24;
   --orange: #fb923c;
   --red: #f87171;
+  --sky: #38bdf8;
   --slate: #64748b;
   --c: #9aa0a6;
   color-scheme: dark;
@@ -485,6 +486,9 @@ a {
 .status-reviewing {
   --s: var(--amber);
 }
+.status-requested {
+  --s: var(--sky);
+}
 
 .card-top,
 .card-bottom {
@@ -794,9 +798,56 @@ a {
   border-image: linear-gradient(90deg, var(--teal), var(--violet)) 1;
 }
 .pref-list {
+  overflow-y: auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding-right: 4px;
+}
+.pref-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pref-group + .pref-group,
+.pref + .pref-group {
+  margin-top: 8px;
+}
+.pref-group h3 {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.days {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.days-caption {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.days input {
+  width: 52px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+.days input:focus {
+  outline: none;
+  border-color: var(--violet);
 }
 .pref {
   display: flex;

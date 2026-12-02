@@ -1,10 +1,11 @@
+import { defaultRules, type Rules } from '../config'
 import type { Comment, PullRequest, Reaction, Review } from '../types'
 import { toMs } from './dates'
 
 const SUMMARY_WINDOW_MS = 2 * 60 * 60 * 1000
 
 export type MyStatus = 'draft' | 'queued' | 'toAddress' | 'ready' | 'waiting'
-export type OtherStatus = 'available' | 'reviewing' | 'inReview' | 'reviewed' | 'responses' | 'awaiting'
+export type OtherStatus = 'requested' | 'available' | 'reviewing' | 'inReview' | 'reviewed' | 'responses' | 'awaiting'
 export type Emphasis = 'action' | 'normal' | 'dim'
 
 export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
@@ -13,6 +14,7 @@ export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
   toAddress: 'Comments to address',
   ready: 'Ready',
   waiting: 'Waiting on review',
+  requested: 'Review requested',
   available: 'Available to review',
   reviewing: 'Reviewing',
   inReview: 'In review',
@@ -22,7 +24,7 @@ export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
 }
 
 export function emphasisOf(status: MyStatus | OtherStatus): Emphasis {
-  if (status === 'toAddress' || status === 'responses') return 'action'
+  if (status === 'toAddress' || status === 'responses' || status === 'requested') return 'action'
   if (status === 'waiting' || status === 'awaiting' || status === 'reviewed' || status === 'inReview') return 'dim'
   return 'normal'
 }
@@ -41,11 +43,14 @@ function isApproved(pr: PullRequest): boolean {
   return states.includes('APPROVED') && !states.includes('CHANGES_REQUESTED')
 }
 
-export function hasUnaddressedComments(pr: PullRequest, me: string): boolean {
+export function hasUnaddressedComments(pr: PullRequest, me: string, rules: Rules = defaultRules): boolean {
+  const addressed = (reactions: Reaction[]) => rules.reactionAddresses && reactedBy(reactions, me)
   for (const thread of pr.threads) {
-    if (thread.isResolved) continue
+    if (rules.ignoreResolved && thread.isResolved) continue
     const last = thread.comments[thread.comments.length - 1]
-    if (last && last.author !== me && !reactedBy(last.reactions, me)) return true
+    if (!last || last.author === me || addressed(last.reactions)) continue
+    if (last.isBot && !rules.botThreads) continue
+    return true
   }
 
   const myLatestTopLevel = Math.max(-Infinity, ...pr.comments.filter((c) => c.author === me).map((c) => toMs(c.createdAt)))
@@ -76,13 +81,13 @@ export function hasUnaddressedComments(pr: PullRequest, me: string): boolean {
       )
       .map((r) => ({ at: r.submittedAt as string, reactions: r.reactions })),
   ]
-  return topLevelFromOthers.some((c) => !reactedBy(c.reactions, me) && myLatestTopLevel < toMs(c.at))
+  return topLevelFromOthers.some((c) => !addressed(c.reactions) && myLatestTopLevel < toMs(c.at))
 }
 
-export function myPrStatus(pr: PullRequest, me: string): MyStatus {
+export function myPrStatus(pr: PullRequest, me: string, rules: Rules = defaultRules): MyStatus {
   if (pr.isDraft) return 'draft'
   if (pr.inMergeQueue) return 'queued'
-  if (hasUnaddressedComments(pr, me)) return 'toAddress'
+  if (hasUnaddressedComments(pr, me, rules)) return 'toAddress'
   if (isApproved(pr)) return 'ready'
   return 'waiting'
 }
@@ -96,29 +101,37 @@ const commentTime = (c: Comment) => toMs(c.reviewSubmittedAt ?? c.createdAt)
 export const isSubmittedReview = (r: { state: string; body: string }) =>
   r.state !== 'PENDING' && (r.state !== 'COMMENTED' || r.body.trim() !== '')
 
-export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
-  const myReviews = pr.reviews.filter((r) => r.author === me && r.submittedAt && isSubmittedReview(r))
+/** Whether one of my reviews counts as reviewing the PR (for statuses, the ratio and Due to review). */
+export const countsAsReview = (r: { state: string; body: string }, rules: Rules = defaultRules) =>
+  r.state !== 'PENDING' && (rules.commentsCountAsReview || isSubmittedReview(r))
+
+export function otherPrStatus(pr: PullRequest, me: string, rules: Rules = defaultRules): OtherStatus {
+  const myReviews = pr.reviews.filter((r) => r.author === me && r.submittedAt && countsAsReview(r, rules))
 
   // Only replies to my review comments count, and only until I reply in that thread, react to the reply,
-  // or submit another review. Reactions to my comments, top-level comments and re-requests don't count.
+  // or submit another review. Reactions to my comments and top-level comments don't count.
   const myLatestReview = Math.max(-Infinity, ...myReviews.map((r) => toMs(r.submittedAt as string)))
   const hasUnansweredReply = pr.threads.some((thread) => {
-    if (thread.isResolved) return false
+    if (rules.ignoreResolved && thread.isResolved) return false
     const mine = thread.comments.filter((c) => c.author === me)
     if (mine.length === 0) return false
     const seenAt = Math.max(myLatestReview, ...mine.map(commentTime))
-    return thread.comments.some((c) => c.author !== me && !c.isBot && commentTime(c) > seenAt && !reactedBy(c.reactions, me))
+    const answered = (c: Comment) => rules.reactionAnswersReply && reactedBy(c.reactions, me)
+    return thread.comments.some((c) => c.author !== me && !c.isBot && commentTime(c) > seenAt && !answered(c))
   })
   if (hasUnansweredReply) return 'responses'
 
-  if (myReviews.length === 0) {
+  const requested = pr.requestedReviewers.includes(me)
+  // GitHub clears my pending request when I review, so a request alongside a review is a re-request.
+  if (myReviews.length === 0 || (requested && rules.rereviewRequests)) {
+    if (requested && rules.reviewRequested) return 'requested'
     const reviewedByOthers = pr.reviews.some(
       (r) => r.author !== pr.author && r.author !== me && !r.isBot && r.submittedAt && r.state !== 'PENDING' && r.state !== 'DISMISSED',
     )
-    if (reviewedByOthers) return 'reviewed'
+    if (reviewedByOthers && rules.reviewedByOthersDims) return 'reviewed'
     if (pr.assignees.includes(me)) return 'reviewing'
     // Assigned to someone else to review.
-    return pr.assignees.some((a) => a !== pr.author) ? 'inReview' : 'available'
+    return pr.assignees.some((a) => a !== pr.author) && rules.assignedDims ? 'inReview' : 'available'
   }
   return 'awaiting'
 }
