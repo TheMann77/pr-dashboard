@@ -7,7 +7,7 @@ Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/
 - The browser calls the GitHub GraphQL API directly. A personal access token (fine-grained, public-repo read only, or a classic token with no scopes) is pasted once and stored only in `localStorage`.
 - "Me" = the token's `viewer.login`.
 - Auto-refresh every minute (about 3 API points when nothing has changed), plus a manual refresh button.
-- All settings (repos, people categories, thresholds, ignored users) live in `src/config.ts`. People categories and ignored users can be overridden per browser from the ⚙ settings panel (stored in localStorage `pr-dashboard.settings.v1`). Changing categories only re-renders. Changing ignored users clears the PR detail cache and refetches, because ignored users are filtered out at fetch time.
+- All settings (repos, people categories, thresholds, ignored users) live in `src/config.ts`. People categories and ignored users can be overridden per browser from the ⚙ settings panel (stored in localStorage `pr-dashboard.settings.v1`). Changing categories only re-renders. Changing ignored users clears the PR detail cache and refetches, because ignored users are filtered out at fetch time. The Display tab holds display preferences: "Split follows the ratio" (on by default; off keeps the columns 50/50).
 
 ## Layout (fits 100vh, no page scroll; columns scroll internally if needed)
 - **Top centre:** day of week (large) with the date below it.

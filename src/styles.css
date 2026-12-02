@@ -17,12 +17,7 @@
   --slate: #64748b;
   --c: #9aa0a6;
   color-scheme: dark;
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -42,16 +37,8 @@ body,
 
 body {
   background:
-    radial-gradient(
-      1200px 500px at 50% -120px,
-      rgba(167, 139, 250, 0.07),
-      transparent 70%
-    ),
-    radial-gradient(
-      900px 400px at 100% 110%,
-      rgba(94, 234, 212, 0.05),
-      transparent 70%
-    ),
+    radial-gradient(1200px 500px at 50% -120px, rgba(167, 139, 250, 0.07), transparent 70%),
+    radial-gradient(900px 400px at 100% 110%, rgba(94, 234, 212, 0.05), transparent 70%),
     var(--bg);
 }
 
@@ -61,7 +48,7 @@ a {
 }
 
 .mono {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
 .muted {
   color: var(--muted);
@@ -225,7 +212,7 @@ a {
   color: var(--muted);
 }
 .ratio-tick::before {
-  content: "";
+  content: '';
   position: absolute;
   top: -10px;
   left: 50%;
@@ -344,17 +331,8 @@ a {
   bottom: 0;
   width: 2px;
   margin-left: -1px;
-  background: repeating-linear-gradient(
-    180deg,
-    var(--c) 0 6px,
-    transparent 6px 12px
-  );
-  mask-image: linear-gradient(
-    180deg,
-    #000 0%,
-    rgba(0, 0, 0, 0.55) 40%,
-    transparent 100%
-  );
+  background: repeating-linear-gradient(180deg, var(--c) 0 6px, transparent 6px 12px);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 40%, transparent 100%);
   opacity: 0.7;
   pointer-events: none;
   transition: left 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -439,21 +417,13 @@ a {
   padding-left: 9px;
   border-color: color-mix(in srgb, var(--s) 65%, var(--border));
   border-left: 4px solid var(--s);
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--s) 14%, var(--card)),
-    var(--card) 55%
-  );
+  background: linear-gradient(100deg, color-mix(in srgb, var(--s) 14%, var(--card)), var(--card) 55%);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--s) 30%, transparent),
     0 6px 28px -6px color-mix(in srgb, var(--s) 55%, transparent);
 }
 .card.action:hover {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--s) 20%, var(--card-hover)),
-    var(--card-hover) 55%
-  );
+  background: linear-gradient(100deg, color-mix(in srgb, var(--s) 20%, var(--card-hover)), var(--card-hover) 55%);
 }
 /* Fade the contents rather than the whole card, so the background stays mostly solid over the ratio graph. */
 .card.dim {
@@ -641,7 +611,7 @@ a {
   border-color: color-mix(in srgb, var(--h) 45%, var(--border));
 }
 .lb-item::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: auto 0 0 0;
   height: 2px;
@@ -797,6 +767,94 @@ a {
 .modal-hint strong {
   font-weight: 600;
   color: var(--text);
+}
+.tabs {
+  display: flex;
+  gap: 18px;
+}
+.tabs button {
+  padding: 0 0 4px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 300;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+.tabs button:hover {
+  color: var(--text-2);
+}
+.tabs button.on {
+  color: var(--text);
+  border-image: linear-gradient(90deg, var(--teal), var(--violet)) 1;
+}
+.pref-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pref {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.pref-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pref-label {
+  font-size: 13.5px;
+}
+.pref-hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.switch:checked {
+  background: linear-gradient(90deg, var(--teal), var(--violet));
+  border-color: transparent;
+}
+.switch:checked::after {
+  transform: translateX(14px);
+  background: #0f1115;
 }
 .people-list {
   overflow-y: auto;

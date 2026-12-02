@@ -45,7 +45,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
   const { data, error, loading, updatedAt, pausedUntil, refresh } = useDashboard(token, onSignOut, cfg)
   const now = useNow()
   const ratio = data?.window.ratio ?? null
-  const split = columnSplit(ratio, config.splitClamp) * 100
+  const split = settings.prefs.splitFollowsRatio ? columnSplit(ratio, config.splitClamp) * 100 : 50
   const atDot = Math.abs(sliderPosition(ratio) * 100 - split) < 0.01
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const seen = [
