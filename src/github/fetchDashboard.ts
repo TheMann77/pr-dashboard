@@ -1,6 +1,6 @@
 import type { DashboardConfig } from '../config'
 import type { CiState, Comment, PullRequest, RawDashboard, Reaction, Review, ReviewedPr, Thread, WindowPr } from '../types'
-import { graphql, mapLimit } from './client'
+import { GitHubAuthError, graphql, mapLimit, RateLimitError } from './client'
 import { isFresh, loadDetailCache, saveDetailCache, type CachedDetail } from './detailCache'
 import { PR_DETAIL_QUERY, REVIEWED_QUERY, SUMMARY_QUERY } from './queries'
 
@@ -186,9 +186,17 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
     openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, assignees }) => {
       const key = `${repo}#${number}`
       const cached = cache.get(key)
+      const previous = cached
       if (isFresh(cached, updatedAt, me, fetchedAt)) return { ...cached.pr, ci, updatedAt, inMergeQueue, assignees }
       const [owner, name] = repo.split('/')
-      const data = await graphql<{ repository: { pullRequest: RawPr } }>(token, PR_DETAIL_QUERY, { owner, name, number })
+      let data: { repository: { pullRequest: RawPr } }
+      try {
+        data = await graphql(token, PR_DETAIL_QUERY, { owner, name, number })
+      } catch (e) {
+        // One PR failing shouldn't fail the whole refresh: show its last known details until the next one.
+        if (!previous || e instanceof GitHubAuthError || e instanceof RateLimitError) throw e
+        return { ...previous.pr, ci, updatedAt, inMergeQueue, assignees }
+      }
       const pr = { ...mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci), updatedAt, inMergeQueue, assignees }
       cache.set(key, { updatedAt, fetchedAt, pr })
       return pr

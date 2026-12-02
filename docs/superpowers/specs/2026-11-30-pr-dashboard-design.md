@@ -67,6 +67,7 @@ Stacked PRs (a PR whose base branch is another open PR's head branch in the same
    - Others' PRs I'm not involved in are never re-checked on a timer.
    - Refreshes are skipped while the tab is hidden.
    - If GitHub reports the rate limit is used up, refreshes pause until its reset time, and the header shows when they'll resume. Details fetched before the failure are still saved.
+   - Transient failures (network errors, 5xx, GraphQL timeouts / "Something went wrong") are retried twice, after 1s and 3s. If a PR's detail query still fails, its last cached details are used, so one PR doesn't fail the whole refresh.
 
 ## Future (supported by static hosting)
 Expandable sections can be computed client-side from GitHub history.
