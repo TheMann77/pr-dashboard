@@ -15,6 +15,7 @@ interface SummaryRepo {
     number: number
     isDraft: boolean
     isInMergeQueue: boolean
+    mergeable: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN'
     assignees: Nodes<{ login: string }>
     reviewRequests: Nodes<{ requestedReviewer: { login?: string } | null }>
     updatedAt: string
@@ -75,7 +76,7 @@ export function mapCi(state: string | undefined): CiState {
   }
 }
 
-export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt' | 'inMergeQueue' | 'assignees' | 'requestedReviewers'> {
+export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt' | 'inMergeQueue' | 'conflicts' | 'assignees' | 'requestedReviewers'> {
   const ignored = new Set(ignoredUsers)
   const keep = (a: Actor): a is { login: string } => !isBot(a) && !ignored.has(a!.login)
   const keepIncludingBots = (a: Actor): a is { login: string } => !!a && !ignored.has(a.login)
@@ -182,6 +183,7 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
         updatedAt: p.updatedAt,
         ci: mapCi(p.commits.nodes[0]?.commit.statusCheckRollup?.state),
         inMergeQueue: p.isInMergeQueue,
+        conflicts: p.mergeable === 'CONFLICTING',
         assignees: p.assignees.nodes.map((a) => a.login),
         requestedReviewers: p.reviewRequests.nodes.flatMap((r) => r.requestedReviewer?.login ?? []),
       })),
@@ -194,12 +196,12 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
   for (const key of cache.keys()) if (!openKeys.has(key)) cache.delete(key)
   let openPrs: PullRequest[]
   try {
-    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, assignees, requestedReviewers }) => {
+    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, conflicts, assignees, requestedReviewers }) => {
       const key = `${repo}#${number}`
       const cached = cache.get(key)
       const previous = cached
-      const live = { ci, updatedAt, inMergeQueue, assignees, requestedReviewers }
-      if (isFresh(cached, updatedAt, me, fetchedAt, cfg.rules)) return { ...cached.pr, ...live }
+      const live = { ci, updatedAt, inMergeQueue, conflicts, assignees, requestedReviewers }
+      if (isFresh(cached, updatedAt, me, fetchedAt, cfg.rules, live)) return { ...cached.pr, ...live }
       const [owner, name] = repo.split('/')
       let data: { repository: { pullRequest: RawPr } }
       try {

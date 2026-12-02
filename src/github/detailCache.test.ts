@@ -17,6 +17,7 @@ const pr = (overrides: Partial<PullRequest> = {}): PullRequest => ({
   reviewDecision: null,
   ci: 'none',
   inMergeQueue: false,
+  conflicts: false,
   assignees: [],
   requestedReviewers: [],
   reviews: [],
@@ -51,5 +52,12 @@ describe('detail cache freshness', () => {
     expect(isFresh(entry(responses, 0.5), 'u1', ME, NOW)).toBe(false)
     const toAddress = pr({ author: ME, threads: [{ isResolved: false, resolvedBy: null, comments: [reply('alice')] }] })
     expect(isFresh(entry(toAddress, 0.5), 'u1', ME, NOW)).toBe(false)
+  })
+
+  it('uses the live fields for entries saved before those fields existed', () => {
+    const old: Partial<ReturnType<typeof pr>> = pr()
+    delete old.requestedReviewers
+    delete old.assignees
+    expect(isFresh(entry(old as ReturnType<typeof pr>, 600), 'u1', ME, NOW, undefined, { requestedReviewers: [], assignees: [] })).toBe(true)
   })
 })

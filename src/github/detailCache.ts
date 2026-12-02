@@ -33,8 +33,16 @@ export function recheckAfterMs(pr: PullRequest, me: string, rules?: Rules): numb
   return involved ? 30 * MINUTE : Infinity
 }
 
-export function isFresh(entry: CachedDetail | undefined, updatedAt: string, me: string, now: number, rules?: Rules): entry is CachedDetail {
-  return !!entry && entry.updatedAt === updatedAt && now - entry.fetchedAt < recheckAfterMs(entry.pr, me, rules)
+// `live` holds the fields fetched fresh on every refresh; entries saved by older versions may lack them.
+export function isFresh(
+  entry: CachedDetail | undefined,
+  updatedAt: string,
+  me: string,
+  now: number,
+  rules?: Rules,
+  live: Partial<PullRequest> = {},
+): entry is CachedDetail {
+  return !!entry && entry.updatedAt === updatedAt && now - entry.fetchedAt < recheckAfterMs({ ...entry.pr, ...live }, me, rules)
 }
 
 export function loadDetailCache(): Map<string, CachedDetail> {

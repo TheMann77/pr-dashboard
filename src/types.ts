@@ -57,6 +57,8 @@ export interface PullRequest {
   reviewDecision: ReviewDecision
   ci: CiState
   inMergeQueue: boolean
+  // GitHub computes mergeability lazily, so an unknown state counts as no conflicts until a later refresh.
+  conflicts: boolean
   assignees: string[]
   // Users with a pending review request (GitHub removes a request once that person reviews).
   requestedReviewers: string[]

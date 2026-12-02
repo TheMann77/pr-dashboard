@@ -19,6 +19,7 @@ function pr(overrides: Partial<PullRequest> = {}): PullRequest {
     reviewDecision: 'REVIEW_REQUIRED',
     ci: 'success',
     inMergeQueue: false,
+    conflicts: false,
     assignees: [],
     requestedReviewers: [],
     reviews: [],

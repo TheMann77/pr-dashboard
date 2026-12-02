@@ -540,6 +540,10 @@ a {
   background: color-mix(in srgb, var(--s) 14%, transparent);
   white-space: nowrap;
 }
+.chip.conflicts {
+  --s: var(--red);
+  margin-left: -4px;
+}
 .meta {
   font-size: 11px;
   color: var(--muted);

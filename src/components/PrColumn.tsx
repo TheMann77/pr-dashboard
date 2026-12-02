@@ -54,6 +54,7 @@ function PrCard({ card, now, showAuthor }: { card: Card; now: Date; showAuthor?:
       <div className="card-title">{card.title}</div>
       <div className="card-bottom">
         <span className="chip">{STATUS_LABEL[card.status]}</span>
+        {!showAuthor && pr.conflicts && <span className="chip conflicts">Conflicts</span>}
         <span className="spacer" />
         <span
           className={`meta inactivity-${card.inactivity}`}
