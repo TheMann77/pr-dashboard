@@ -18,7 +18,7 @@ Personal, single-screen GitHub dashboard for TheMann77, covering `communitiesuk/
   - Colour hue goes from green (r = 1) through yellow to orange (r = 0.5 or 2) to red (r ≤ 0.25 or ≥ 4). The track, dot, number and history graph all use the same scale.
   - Edge cases: raised = 0 and reviewed > 0 shows ∞ at the right; both = 0 shows "–" in neutral grey at the centre.
 - **Columns:** my PRs on the left, others' PRs on the right. The split follows the slider position, clamped to 20–80%.
-- **Ratio history:** a faint line drawn behind the columns using the slider's horizontal scale. Now is at the top, flowing out of the slider dot, and each earlier working day is further down, back to 20 working days ago at the bottom. Each point is the rolling 5-working-day ratio at the end of that day. Days with nothing raised or reviewed leave a gap.
+- **Ratio history:** a faint line drawn behind the columns using the slider's horizontal scale. Now is at the top, flowing out of the slider dot, and each earlier working day is further down, back to 20 working days ago at the bottom. Each point is the rolling 5-working-day ratio at the end of that day. Days with nothing raised or reviewed leave a gap. Faint horizontal lines every 5 working days are labelled "1 week ago", "2 weeks ago", … at the left edge (hidden behind cards where they overlap).
 - **Bottom – "Due to review":** for each person, working days since my last review of one of their PRs, sorted with the longest first. Clicking a person opens their open PRs (in the configured repos) in a GitHub search. Colours use per-category thresholds (green ≤ g, amber ≤ a, red beyond):
   - team devs 2/4
   - other devs 5/10

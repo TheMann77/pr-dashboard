@@ -274,6 +274,25 @@ a {
   overflow: visible;
   pointer-events: none;
 }
+/* Week labels on the graph's horizontal lines, behind the columns so cards cover them. */
+.rg-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rg-labels span {
+  position: absolute;
+  left: 0;
+  top: calc(-30px + var(--y) * (100% + 30px));
+  transform: translateY(-100%);
+  padding-bottom: 2px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  white-space: nowrap;
+}
 .rg-guide,
 .rg-week {
   stroke: rgba(255, 255, 255, 0.04);
