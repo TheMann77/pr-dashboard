@@ -40,4 +40,15 @@ describe('detail cache freshness', () => {
     expect(isFresh(entry(pr({ author: ME }), 4), 'u1', ME, NOW)).toBe(true)
     expect(isFresh(entry(pr({ author: ME }), 6), 'u1', ME, NOW)).toBe(false)
   })
+
+  it('re-checks PRs needing my action on every refresh, since my reaction can clear them', () => {
+    const reply = (author: string) => ({ author, isBot: false, createdAt: `2026-11-10T0${author === ME ? 1 : 3}:00:00Z`, reviewSubmittedAt: null, reviewId: null, reactions: [] })
+    const responses = pr({
+      reviews: [{ author: ME, state: 'COMMENTED', body: 'Summary', submittedAt: '2026-11-10T02:00:00Z', reactions: [] }],
+      threads: [{ isResolved: false, resolvedBy: null, comments: [reply(ME), reply('alice')] }],
+    })
+    expect(isFresh(entry(responses, 0.5), 'u1', ME, NOW)).toBe(false)
+    const toAddress = pr({ author: ME, threads: [{ isResolved: false, resolvedBy: null, comments: [reply('alice')] }] })
+    expect(isFresh(entry(toAddress, 0.5), 'u1', ME, NOW)).toBe(false)
+  })
 })

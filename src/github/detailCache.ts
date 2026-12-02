@@ -1,3 +1,4 @@
+import { myPrStatus, otherPrStatus } from '../logic/status'
 import type { PullRequest } from '../types'
 
 // Bump when the PullRequest shape or mapping changes so stale entries are discarded.
@@ -14,11 +15,14 @@ const MINUTE = 60 * 1000
 /**
  * How long cached details stay valid while the PR's updatedAt is unchanged. Reactions and (possibly) thread
  * resolutions don't bump updatedAt, so PRs where those matter are re-checked on a timer:
+ * - PRs needing my action: reacting clears them, so re-check on every refresh;
  * - my PRs: my own reactions mark comments as addressed, so check often;
- * - others' PRs I've reviewed/commented on: reactions/resolutions count as responses;
+ * - others' PRs I've reviewed/commented on: re-check occasionally as a safety net;
  * - others' PRs I'm not involved in: status only depends on reviews, which do bump updatedAt.
  */
 export function recheckAfterMs(pr: PullRequest, me: string): number {
+  const needsAction = pr.author === me ? myPrStatus(pr, me) === 'toAddress' : otherPrStatus(pr, me) === 'responses'
+  if (needsAction) return 0
   if (pr.author === me) return 5 * MINUTE
   const involved =
     pr.reviews.some((r) => r.author === me) ||

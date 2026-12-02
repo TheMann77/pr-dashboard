@@ -63,7 +63,7 @@ Stacked PRs (a PR whose base branch is another open PR's head branch in the same
    - searches for my PRs created in the last 25 working days and the PRs I've reviewed (for the ratio, its history and the leaderboard).
 2. A detail query per open PR (in parallel) for threads, comments, reactions and timeline, kept small (about 7 GraphQL points each).
    - Details are cached in `localStorage`, so they survive page reloads. They're refetched when the PR's `updatedAt` changes.
-   - Reactions don't bump `updatedAt`, so PRs where reactions matter are also re-checked on a timer: every 5 minutes for my PRs, and every 30 minutes for others' PRs I've reviewed or commented on.
+   - Reactions don't bump `updatedAt`, so PRs where reactions matter are also re-checked on a timer: on every refresh for PRs needing my action (Comments to address / Responses to my review), every 5 minutes for my other PRs, and every 30 minutes for others' PRs I've reviewed or commented on.
    - Others' PRs I'm not involved in are never re-checked on a timer.
    - Refreshes are skipped while the tab is hidden.
    - If GitHub reports the rate limit is used up, refreshes pause until its reset time, and the header shows when they'll resume. Details fetched before the failure are still saved.
