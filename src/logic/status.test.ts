@@ -179,6 +179,11 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([], resolved)] }), ME)).toBe('awaiting')
   })
 
+  it('ignores unanswered replies in resolved threads', () => {
+    const resolved = { isResolved: true, resolvedBy: 'alice' }
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([c('alice', t(3))], resolved)] }), ME)).toBe('awaiting')
+  })
+
   it('does not count author top-level comments or re-requests', () => {
     expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], comments: [c('alice', t(3))] }), ME)).toBe('awaiting')
     expect(otherPrStatus(pr({ reviews: [review(ME, 'APPROVED', t(2))], reviewRequests: [{ reviewer: ME, createdAt: t(3) }] }), ME)).toBe('awaiting')

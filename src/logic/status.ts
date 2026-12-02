@@ -102,6 +102,7 @@ export function otherPrStatus(pr: PullRequest, me: string): OtherStatus {
   // or submit another review. Reactions to my comments, top-level comments and re-requests don't count.
   const myLatestReview = Math.max(-Infinity, ...myReviews.map((r) => toMs(r.submittedAt as string)))
   const hasUnansweredReply = pr.threads.some((thread) => {
+    if (thread.isResolved) return false
     const mine = thread.comments.filter((c) => c.author === me)
     if (mine.length === 0) return false
     const seenAt = Math.max(myLatestReview, ...mine.map(commentTime))
