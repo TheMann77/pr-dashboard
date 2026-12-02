@@ -2,7 +2,7 @@ import type { DashboardConfig } from '../config'
 import type { CiState, Comment, PullRequest, RawDashboard, Reaction, Review, ReviewedPr, Thread, WindowPr } from '../types'
 import { GitHubAuthError, graphql, mapLimit, RateLimitError } from './client'
 import { isSubmittedReview } from '../logic/status'
-import { isFresh, loadDetailCache, saveDetailCache, type CachedDetail } from './detailCache'
+import { clearDetailCache, isFresh, loadDetailCache, saveDetailCache, type CachedDetail } from './detailCache'
 import { PR_DETAIL_QUERY, REVIEWED_QUERY, SUMMARY_QUERY } from './queries'
 
 type Actor = { login: string; __typename?: string } | null
@@ -52,6 +52,12 @@ type RawReviewedPr = { author: Actor; reviews: Nodes<{ state: string; body: stri
 const isBot = (a: Actor) => !a || a.__typename === 'Bot' || a.login.endsWith('[bot]')
 
 let detailCache: Map<string, CachedDetail> | null = null
+
+/** Forget cached PR details (in memory and stored), e.g. after sign-out or when ignored users change. */
+export function resetDetailCache(): void {
+  detailCache = null
+  clearDetailCache()
+}
 
 export function mapCi(state: string | undefined): CiState {
   switch (state) {

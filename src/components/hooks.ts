@@ -1,34 +1,48 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { config } from '../config'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { DashboardConfig } from '../config'
 import { GitHubAuthError, RateLimitError } from '../github/client'
-import { fetchDashboard, fetchViewer } from '../github/fetchDashboard'
+import { fetchDashboard, fetchViewer, resetDetailCache } from '../github/fetchDashboard'
 import { workingWindowStart } from '../logic/dates'
-import { buildDashboard, type Dashboard } from '../logic/dashboard'
+import { buildDashboard } from '../logic/dashboard'
+import type { RawDashboard } from '../types'
 
 interface State {
-  data?: Dashboard
+  raw?: RawDashboard
   error?: string
   loading: boolean
   updatedAt?: Date
   pausedUntil?: Date
 }
 
-export function useDashboard(token: string, onAuthError: () => void) {
+export function useDashboard(token: string, onAuthError: () => void, cfg: DashboardConfig) {
   const [state, setState] = useState<State>({ loading: true })
   const me = useRef<string | null>(null)
   const inFlight = useRef(false)
+  const queued = useRef(false)
+  const resetPending = useRef(false)
   const pausedUntil = useRef(0)
+  const cfgRef = useRef(cfg)
 
   const refresh = useCallback(async () => {
-    if (inFlight.current || Date.now() < pausedUntil.current) return
+    if (Date.now() < pausedUntil.current) return
+    if (inFlight.current) {
+      queued.current = true
+      return
+    }
     inFlight.current = true
     setState((s) => ({ ...s, loading: true }))
     try {
+      // Reset only between fetches, so an in-flight fetch can't write old details back afterwards.
+      if (resetPending.current) {
+        resetPending.current = false
+        resetDetailCache()
+      }
       me.current ??= await fetchViewer(token)
       const now = new Date()
-      const historyStart = workingWindowStart(now, config.ratioWindowWorkingDays + config.ratioHistoryWorkingDays)
-      const raw = await fetchDashboard(token, me.current, historyStart, config)
-      setState({ data: buildDashboard(raw, now, config), loading: false, updatedAt: now })
+      const c = cfgRef.current
+      const historyStart = workingWindowStart(now, c.ratioWindowWorkingDays + c.ratioHistoryWorkingDays)
+      const raw = await fetchDashboard(token, me.current, historyStart, c)
+      setState({ raw, loading: false, updatedAt: now })
     } catch (e) {
       if (e instanceof GitHubAuthError) onAuthError()
       // Requests made while rate limited still fail, so wait for the reset rather than retrying every minute.
@@ -37,8 +51,24 @@ export function useDashboard(token: string, onAuthError: () => void) {
       setState((s) => ({ ...s, loading: false, pausedUntil: paused, error: e instanceof Error ? e.message : String(e) }))
     } finally {
       inFlight.current = false
+      if (queued.current) {
+        queued.current = false
+        refresh()
+      }
     }
   }, [token, onAuthError])
+
+  // Ignored users are filtered out while fetching (and in cached details), so changing them needs a fresh fetch.
+  // Other settings only affect how the fetched data is presented.
+  const ignoredKey = cfg.ignoredUsers.join(',')
+  const lastIgnoredKey = useRef(ignoredKey)
+  useEffect(() => {
+    cfgRef.current = cfg
+    if (ignoredKey === lastIgnoredKey.current) return
+    lastIgnoredKey.current = ignoredKey
+    resetPending.current = true
+    refresh()
+  }, [cfg, ignoredKey, refresh])
 
   useEffect(() => {
     let last = 0
@@ -48,7 +78,7 @@ export function useDashboard(token: string, onAuthError: () => void) {
       refresh()
     }
     run(0)
-    const id = setInterval(() => run(0), config.refreshMs)
+    const id = setInterval(() => run(0), cfgRef.current.refreshMs)
     const onFocus = () => run(60_000)
     document.addEventListener('visibilitychange', onFocus)
     return () => {
@@ -57,7 +87,9 @@ export function useDashboard(token: string, onAuthError: () => void) {
     }
   }, [refresh])
 
-  return { ...state, refresh }
+  const { raw, updatedAt } = state
+  const data = useMemo(() => (raw && updatedAt ? buildDashboard(raw, updatedAt, cfg) : undefined), [raw, updatedAt, cfg])
+  return { ...state, data, refresh }
 }
 
 export function useNow(intervalMs = 30_000): Date {

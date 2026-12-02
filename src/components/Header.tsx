@@ -9,12 +9,13 @@ interface Props {
   error?: string
   pausedUntil?: Date
   onRefresh: () => void
+  onSettings: () => void
   onSignOut: () => void
 }
 
 const repoShort = (repo: string) => repo.split('/')[1].replace(/^prsdb-/, '')
 
-export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRefresh, onSignOut }: Props) {
+export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRefresh, onSettings, onSignOut }: Props) {
   const weekday = now.toLocaleDateString('en-GB', { weekday: 'long' })
   const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -50,6 +51,9 @@ export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRe
           )}
           <button className="icon-btn" onClick={onRefresh} title="Refresh now" aria-label="Refresh now">
             ⟳
+          </button>
+          <button className="icon-btn" onClick={onSettings} title="Settings" aria-label="Settings">
+            ⚙
           </button>
           <button className="icon-btn" onClick={onSignOut} title="Disconnect token" aria-label="Disconnect token">
             ⏻

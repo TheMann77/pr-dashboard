@@ -1,0 +1,33 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { config } from './config'
+import { applySettings, loadSettings, saveSettings } from './settings'
+
+function stubStorage(initial: Record<string, string> = {}) {
+  const store = new Map(Object.entries(initial))
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => store.set(k, v),
+  })
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('settings', () => {
+  it('defaults to the built-in people when nothing is saved or the saved value is corrupt', () => {
+    stubStorage()
+    expect(loadSettings()).toEqual({ people: config.people, ignoredUsers: config.ignoredUsers })
+    stubStorage({ 'pr-dashboard.settings.v1': '{not json' })
+    expect(loadSettings().people).toEqual(config.people)
+  })
+
+  it('round-trips saved settings, including an emptied list', () => {
+    stubStorage()
+    saveSettings({ people: { alice: 'team' }, ignoredUsers: [] })
+    expect(loadSettings()).toEqual({ people: { alice: 'team' }, ignoredUsers: [] })
+  })
+
+  it('overrides only people and ignored users', () => {
+    const cfg = applySettings(config, { people: { bob: 'nonDev' }, ignoredUsers: ['carol'] })
+    expect(cfg).toEqual({ ...config, people: { bob: 'nonDev' }, ignoredUsers: ['carol'] })
+  })
+})

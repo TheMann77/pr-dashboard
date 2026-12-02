@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { config } from './config'
 import { Header } from './components/Header'
 import { useDashboard, useNow } from './components/hooks'
@@ -6,9 +6,11 @@ import { Leaderboard } from './components/Leaderboard'
 import { PrColumn } from './components/PrColumn'
 import { RatioGraph } from './components/RatioGraph'
 import { RatioSlider } from './components/RatioSlider'
+import { SettingsPanel } from './components/SettingsPanel'
 import { TokenGate } from './components/TokenGate'
-import { clearDetailCache } from './github/detailCache'
+import { resetDetailCache } from './github/fetchDashboard'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
+import { applySettings, loadSettings, saveSettings, type Settings } from './settings'
 
 const TOKEN_KEY = 'pr-dashboard.token'
 
@@ -19,7 +21,7 @@ export default function App() {
 
   const signOut = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY)
-    clearDetailCache()
+    resetDetailCache()
     setToken(null)
   }, [])
 
@@ -37,15 +39,33 @@ export default function App() {
 }
 
 function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => void }) {
-  const { data, error, loading, updatedAt, pausedUntil, refresh } = useDashboard(token, onSignOut)
+  const [settings, setSettings] = useState(loadSettings)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const cfg = useMemo(() => applySettings(config, settings), [settings])
+  const { data, error, loading, updatedAt, pausedUntil, refresh } = useDashboard(token, onSignOut, cfg)
   const now = useNow()
   const ratio = data?.window.ratio ?? null
   const split = columnSplit(ratio, config.splitClamp) * 100
   const atDot = Math.abs(sliderPosition(ratio) * 100 - split) < 0.01
+  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const seen = [
+    ...(data?.leaderboard.map((e) => e.login) ?? []),
+    ...(data?.otherGroups.flat().filter((c) => !c.pr.authorIsBot).map((c) => c.pr.author) ?? []),
+  ]
 
   return (
     <div className="app" style={{ '--c': ratioColour(ratio) } as React.CSSProperties}>
-      <Header data={data} now={now} updatedAt={updatedAt} loading={loading} error={error} pausedUntil={pausedUntil} onRefresh={refresh} onSignOut={onSignOut} />
+      <Header
+        data={data}
+        now={now}
+        updatedAt={updatedAt}
+        loading={loading}
+        error={error}
+        pausedUntil={pausedUntil}
+        onRefresh={refresh}
+        onSettings={() => setSettingsOpen(true)}
+        onSignOut={onSignOut}
+      />
       <RatioSlider
         ratio={ratio}
         reviewed={data?.window.reviewed ?? 0}
@@ -59,6 +79,19 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         <PrColumn title="Others' PRs" groups={data?.otherGroups ?? []} now={now} showAuthor />
       </main>
       <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} />
+      {settingsOpen && (
+        <SettingsPanel
+          settings={settings}
+          seen={seen}
+          me={data?.me}
+          onClose={closeSettings}
+          onSave={(s: Settings) => {
+            saveSettings(s)
+            setSettings(s)
+            setSettingsOpen(false)
+          }}
+        />
+      )}
     </div>
   )
 }
