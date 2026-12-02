@@ -17,7 +17,12 @@
   --slate: #64748b;
   --c: #9aa0a6;
   color-scheme: dark;
-  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -37,8 +42,16 @@ body,
 
 body {
   background:
-    radial-gradient(1200px 500px at 50% -120px, rgba(167, 139, 250, 0.07), transparent 70%),
-    radial-gradient(900px 400px at 100% 110%, rgba(94, 234, 212, 0.05), transparent 70%),
+    radial-gradient(
+      1200px 500px at 50% -120px,
+      rgba(167, 139, 250, 0.07),
+      transparent 70%
+    ),
+    radial-gradient(
+      900px 400px at 100% 110%,
+      rgba(94, 234, 212, 0.05),
+      transparent 70%
+    ),
     var(--bg);
 }
 
@@ -48,7 +61,7 @@ a {
 }
 
 .mono {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
 }
 .muted {
   color: var(--muted);
@@ -212,7 +225,7 @@ a {
   color: var(--muted);
 }
 .ratio-tick::before {
-  content: '';
+  content: "";
   position: absolute;
   top: -10px;
   left: 50%;
@@ -331,8 +344,17 @@ a {
   bottom: 0;
   width: 2px;
   margin-left: -1px;
-  background: repeating-linear-gradient(180deg, var(--c) 0 6px, transparent 6px 12px);
-  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.55) 40%, transparent 100%);
+  background: repeating-linear-gradient(
+    180deg,
+    var(--c) 0 6px,
+    transparent 6px 12px
+  );
+  mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    rgba(0, 0, 0, 0.55) 40%,
+    transparent 100%
+  );
   opacity: 0.7;
   pointer-events: none;
   transition: left 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -417,13 +439,21 @@ a {
   padding-left: 9px;
   border-color: color-mix(in srgb, var(--s) 65%, var(--border));
   border-left: 4px solid var(--s);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--s) 14%, var(--card)), var(--card) 55%);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--s) 14%, var(--card)),
+    var(--card) 55%
+  );
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--s) 30%, transparent),
     0 6px 28px -6px color-mix(in srgb, var(--s) 55%, transparent);
 }
 .card.action:hover {
-  background: linear-gradient(100deg, color-mix(in srgb, var(--s) 20%, var(--card-hover)), var(--card-hover) 55%);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--s) 20%, var(--card-hover)),
+    var(--card-hover) 55%
+  );
 }
 /* Fade the contents rather than the whole card, so the background stays mostly solid over the ratio graph. */
 .card.dim {
@@ -611,7 +641,7 @@ a {
   border-color: color-mix(in srgb, var(--h) 45%, var(--border));
 }
 .lb-item::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: auto 0 0 0;
   height: 2px;
@@ -763,6 +793,10 @@ a {
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--text-2);
+}
+.modal-hint strong {
+  font-weight: 600;
+  color: var(--text);
 }
 .people-list {
   overflow-y: auto;
