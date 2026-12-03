@@ -11,7 +11,7 @@ const openPrsUrl = (login: string, repos: string[]) =>
 export function Leaderboard({ entries, repos }: { entries: LeaderboardEntry[]; repos: string[] }) {
   return (
     <footer className="leaderboard">
-      <div className="section-label">Due to review</div>
+      <div className="section-label">Days since you reviewed</div>
       <div className="lb-row">
         {entries.map((e) => (
           <a

@@ -35,6 +35,10 @@ body,
   height: 100%;
   overflow: hidden;
 }
+/* Only scrolls in the stacked (narrow) layout; otherwise .app fills the screen exactly. */
+#root {
+  overflow-y: auto;
+}
 
 body {
   background:
@@ -443,6 +447,56 @@ a {
   scrollbar-width: thin;
   scrollbar-color: #2c3038 transparent;
 }
+/* Narrow screens: My PRs above Others' PRs, both full width, and the page scrolls instead of the columns. */
+.app.stacked {
+  height: auto;
+  min-height: 100%;
+}
+.app.stacked .columns {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 60vh;
+}
+.app.stacked .column {
+  padding: 0;
+}
+.app.stacked .card-grid {
+  flex: none;
+  overflow: visible;
+}
+@media (max-width: 1000px) {
+  .header {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 14px;
+  }
+  .header-centre {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+}
+@media (max-width: 640px) {
+  .app {
+    padding: 14px 14px 16px;
+  }
+  .header {
+    grid-template-columns: 1fr;
+  }
+  .header-side,
+  .header-side.right {
+    justify-content: space-between;
+  }
+  .weekday {
+    font-size: 36px;
+  }
+  /* The summary can't sit beside the label here, so give it its own line clear of the ratio value. */
+  .ratio-head {
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 36px;
+  }
+}
+
 .empty {
   color: var(--muted);
   font-size: 13px;

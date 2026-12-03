@@ -13,7 +13,7 @@ import {
   type CustomStatus,
 } from './customCards'
 import { Header } from './components/Header'
-import { useDashboard, useNow } from './components/hooks'
+import { useDashboard, useNow, useWidth } from './components/hooks'
 import { Leaderboard } from './components/Leaderboard'
 import { PrColumn } from './components/PrColumn'
 import { RatioGraph } from './components/RatioGraph'
@@ -23,6 +23,8 @@ import { TokenGate } from './components/TokenGate'
 import { resetDetailCache } from './github/fetchDashboard'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
 import { applySettings, loadSettings, saveSettings, type Settings } from './settings'
+
+const CARD_MIN_WIDTH = 250
 
 const TOKEN_KEY = 'pr-dashboard.token'
 
@@ -59,6 +61,10 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
   const ratio = data?.window.ratio ?? null
   const split = settings.prefs.splitFollowsRatio ? columnSplit(ratio, config.splitClamp) * 100 : 50
   const atDot = Math.abs(sliderPosition(ratio) * 100 - split) < 0.01
+  // Stack the columns when the narrower one can't fit a card (min width in .card-grid, plus column padding).
+  // Stacking doesn't change the width, so this can't flip back and forth.
+  const [columnsRef, columnsWidth] = useWidth<HTMLElement>()
+  const stacked = columnsWidth > 0 && (Math.min(split, 100 - split) / 100) * columnsWidth - 14 < CARD_MIN_WIDTH
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
   const [customCards, setCustomCards] = useState(loadCustomCards)
   const [editing, setEditing] = useState<{ column: CardColumn; card?: CustomCard } | null>(null)
@@ -79,7 +85,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
   ]
 
   return (
-    <div className="app" style={{ '--c': ratioColour(ratio) } as React.CSSProperties}>
+    <div className={`app ${stacked ? 'stacked' : ''}`} style={{ '--c': ratioColour(ratio) } as React.CSSProperties}>
       <Header
         data={data}
         now={now}
@@ -97,7 +103,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         raised={data?.window.raised ?? 0}
         days={cfg.ratioWindowWorkingDays}
       />
-      <main className="columns" style={{ gridTemplateColumns: `${split}% ${100 - split}%` }}>
+      <main ref={columnsRef} className="columns" style={stacked ? undefined : { gridTemplateColumns: `${split}% ${100 - split}%` }}>
         <RatioGraph history={data?.ratioHistory ?? []} />
         <PrColumn
           title="My PRs"
@@ -108,7 +114,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           onAdd={() => setEditing({ column: 'mine' })}
           onEdit={(card) => setEditing({ column: card.column, card })}
         />
-        <div className={`divider ${atDot ? 'from-dot' : ''}`} style={{ left: `${split}%` }} />
+        {!stacked && <div className={`divider ${atDot ? 'from-dot' : ''}`} style={{ left: `${split}%` }} />}
         <PrColumn
           title="Others' PRs"
           groups={data?.otherGroups ?? []}

@@ -96,6 +96,19 @@ export function useDashboard(token: string, onAuthError: () => void, cfg: Dashbo
   return { ...state, data, refresh }
 }
 
+/** Width of an element, tracked as it resizes (0 until it's mounted). */
+export function useWidth<T extends HTMLElement>(): [(el: T | null) => void, number] {
+  const [width, setWidth] = useState(0)
+  const observer = useRef<ResizeObserver | null>(null)
+  const ref = useCallback((el: T | null) => {
+    observer.current?.disconnect()
+    if (!el) return
+    observer.current = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.current.observe(el)
+  }, [])
+  return [ref, width]
+}
+
 export function useNow(intervalMs = 30_000): Date {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {

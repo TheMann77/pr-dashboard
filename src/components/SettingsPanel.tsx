@@ -57,7 +57,7 @@ const RULES: { group: string; items: { key: keyof Rules; label: string; hint: st
       {
         key: 'commentsCountAsReview',
         label: 'Lone comments count as reviews',
-        hint: 'Count review comments made without submitting a review, in statuses, the ratio and Due to review.',
+        hint: 'Count review comments made without submitting a review, in statuses, the ratio and Days since you reviewed.',
       },
     ],
   },
@@ -224,7 +224,7 @@ export function SettingsPanel({ settings, seen, me, onSave, onClose }: Props) {
               <DaysInput caption="red" value={limits.inactivityDays.red} onChange={(v) => setLimits({ ...limits, inactivityDays: { ...limits.inactivityDays, red: v } })} />
             </Row>
             <section className="pref-group">
-              <h3>Due to review</h3>
+              <h3>Days since you reviewed</h3>
               {(Object.keys(CATEGORY_LABEL) as Category[]).map((cat) => {
                 const th = limits.thresholds[cat]
                 const setTh = (t: Partial<typeof th>) => setLimits({ ...limits, thresholds: { ...limits.thresholds, [cat]: { ...th, ...t } } })
