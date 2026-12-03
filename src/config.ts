@@ -15,6 +15,8 @@ export interface Rules {
   ignoreResolved: boolean
   // Others' PRs: my reaction to a reply counts as answering it.
   reactionAnswersReply: boolean
+  // Both sides: my draft replies (in a review I haven't submitted) count as replying.
+  draftReplies: boolean
   // Lone review comments (not a submitted review) count as reviewing.
   commentsCountAsReview: boolean
   // Others' PRs: grey out once someone else has reviewed it.
@@ -32,6 +34,7 @@ export const defaultRules: Rules = {
   botThreads: true,
   ignoreResolved: true,
   reactionAnswersReply: true,
+  draftReplies: false,
   commentsCountAsReview: false,
   reviewedByOthersDims: true,
   assignedDims: true,

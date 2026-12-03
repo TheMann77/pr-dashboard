@@ -149,10 +149,17 @@ describe('otherPrStatus', () => {
     const pending = review(ME, 'PENDING', t(1))
     const thread = (comments: ReturnType<typeof c>[]) => ({ isResolved: false, resolvedBy: null, comments })
     expect(otherPrStatus(pr({ reviews: [pending], threads: [thread([draft(t(1)), c('alice', t(2))])] }), ME)).toBe('available')
-    // A draft reply in a thread I've already published in still means I've seen the response.
+    // A draft reply only answers a response when the rule is on.
     const published = { ...c(ME, t(1), [], t(1)), reviewId: 'R0' }
-    expect(otherPrStatus(pr({ threads: [thread([published, c('alice', t(2)), draft(t(3))])] }), ME)).toBe('available')
-    expect(otherPrStatus(pr({ threads: [thread([published, c('alice', t(2))])] }), ME)).toBe('responses')
+    const replied = pr({ threads: [thread([published, c('alice', t(2)), draft(t(3))])] })
+    expect(otherPrStatus(replied, ME)).toBe('responses')
+    expect(otherPrStatus(replied, ME, { ...defaultRules, draftReplies: true })).toBe('available')
+  })
+
+  it('does not count my draft reply as addressing a comment on my PR, unless the rule is on', () => {
+    const p = pr({ author: ME, threads: [{ isResolved: false, resolvedBy: null, comments: [c('alice', t(1)), { ...c(ME, t(2)), reviewId: 'R1' }] }] })
+    expect(myPrStatus(p, ME)).toBe('toAddress')
+    expect(myPrStatus(p, ME, { ...defaultRules, draftReplies: true })).toBe('waiting')
   })
 
   it('is reviewing when I am assigned and have not reviewed yet', () => {

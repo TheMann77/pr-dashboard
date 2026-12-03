@@ -41,6 +41,7 @@ const RULES: { group: string; items: { key: keyof Rules; label: string; hint: st
     group: 'Both',
     items: [
       { key: 'ignoreResolved', label: 'Ignore resolved threads', hint: 'Resolved conversations never need action.' },
+      { key: 'draftReplies', label: 'Draft replies count', hint: 'A reply in a review I haven’t submitted yet counts as addressing or answering.' },
       {
         key: 'commentsCountAsReview',
         label: 'Lone comments count as reviews',

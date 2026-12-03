@@ -47,7 +47,8 @@ export function hasUnaddressedComments(pr: PullRequest, me: string, rules: Rules
   const addressed = (reactions: Reaction[]) => rules.reactionAddresses && reactedBy(reactions, me)
   for (const thread of pr.threads) {
     if (rules.ignoreResolved && thread.isResolved) continue
-    const last = thread.comments[thread.comments.length - 1]
+    const comments = rules.draftReplies ? thread.comments : thread.comments.filter((c) => c.author !== me || !isDraft(c))
+    const last = comments[comments.length - 1]
     if (!last || last.author === me || addressed(last.reactions)) continue
     if (last.isBot && !rules.botThreads) continue
     return true
@@ -116,9 +117,9 @@ export function otherPrStatus(pr: PullRequest, me: string, rules: Rules = defaul
   const hasUnansweredReply = pr.threads.some((thread) => {
     if (rules.ignoreResolved && thread.isResolved) return false
     const mine = thread.comments.filter((c) => c.author === me)
-    // Nobody can reply to draft comments, but a draft reply in a thread I've already commented in means I've seen it.
+    // Nobody can reply to my draft comments; a draft reply only counts as replying if the rule says so.
     if (!mine.some((c) => !isDraft(c))) return false
-    const seenAt = Math.max(myLatestReview, ...mine.map(commentTime))
+    const seenAt = Math.max(myLatestReview, ...mine.filter((c) => rules.draftReplies || !isDraft(c)).map(commentTime))
     const answered = (c: Comment) => rules.reactionAnswersReply && reactedBy(c.reactions, me)
     return thread.comments.some((c) => c.author !== me && !c.isBot && commentTime(c) > seenAt && !answered(c))
   })
