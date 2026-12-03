@@ -4,6 +4,8 @@ import { inactivity, workingDaysSince, workingWindowStart } from './dates'
 import { ratioHistory } from './history'
 import { buildLeaderboard } from './leaderboard'
 import { columnSplit, computeRatio, ratioHue, sliderPosition } from './ratio'
+import type { CustomCard } from '../customCards'
+import { columnItems } from './columnItems'
 import { stackGroups, type Card } from './dashboard'
 import { groupStacks } from './stacks'
 import { highestTicket, parseTitle } from './tickets'
@@ -31,6 +33,23 @@ describe('groupStacks', () => {
   it('puts branching stacks in one group, and ignores bases that are not PR branches', () => {
     const branches = [branch(1, 'main', 'a'), branch(2, 'a', 'b'), branch(3, 'a', 'c'), branch(4, 'release', 'd')]
     expect(numbers(groupStacks([item(2), item(3), item(1), item(4)], branches))).toEqual([[2, 3, 1], [4]])
+  })
+})
+
+describe('columnItems', () => {
+  const pr = (number: number, emphasis: Card['emphasis'], day: number, linked = false) =>
+    ({ pr: { number, createdAt: `2026-12-0${day}T00:00:00Z` }, emphasis, linked }) as unknown as Card
+  const custom = (id: string, status: CustomCard['status'], day: number) => ({ id, status, createdAt: `2026-12-0${day}T00:00:00Z` }) as CustomCard
+  const ids = (items: ReturnType<typeof columnItems>) => items.map((i) => (i.kind === 'custom' ? i.card.id : i.cards.map((c) => c.pr.number).join('+')))
+
+  it('mixes custom cards in by emphasis then newest, sorting stacks by their best full card', () => {
+    const groups = [[pr(1, 'action', 2)], [pr(2, 'dim', 3), pr(3, 'normal', 1), pr(9, 'action', 9, true)], [pr(4, 'dim', 2)]]
+    const cards = [
+      custom('toAddress', 'toAddress', 1),
+      custom('newNormal', { label: 'Blocked', colour: '#f87171', emphasis: 'normal' }, 5),
+      custom('oldDim', 'waiting', 1),
+    ]
+    expect(ids(columnItems(groups, cards))).toEqual(['1', 'toAddress', 'newNormal', '2+3+9', '4', 'oldDim'])
   })
 })
 

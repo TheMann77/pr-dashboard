@@ -1,0 +1,203 @@
+import { Trash2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { isBuiltinStatus, type CardColumn, type CustomCard, type CustomStatus } from '../customCards'
+import { STATUS_LABEL, type Emphasis, type MyStatus, type OtherStatus } from '../logic/status'
+
+const MY_STATUSES: MyStatus[] = ['draft', 'waiting', 'toAddress', 'queued', 'ready']
+const OTHER_STATUSES: OtherStatus[] = ['requested', 'available', 'reviewing', 'inReview', 'reviewed', 'responses', 'awaiting']
+const PALETTE = ['#5eead4', '#38bdf8', '#a78bfa', '#f472b6', '#f87171', '#fb923c', '#fbbf24', '#4ade80', '#64748b']
+const EMPHASIS: { value: Emphasis; label: string }[] = [
+  { value: 'action', label: 'Needs action' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'dim', label: 'Dimmed' },
+]
+
+interface Props {
+  card?: CustomCard
+  column: CardColumn
+  users: string[]
+  customStatuses: CustomStatus[]
+  onSave: (card: CustomCard) => void
+  onDelete: (id: string) => void
+  onClose: () => void
+}
+
+export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onClose }: Props) {
+  const [column, setColumn] = useState<CardColumn>(card?.column ?? initialColumn)
+  const [ticket, setTicket] = useState(card?.ticket ?? '')
+  const [user, setUser] = useState(card?.user ?? '')
+  const [description, setDescription] = useState(card?.description ?? '')
+  const [link, setLink] = useState(card?.link ?? '')
+  const [status, setStatus] = useState<CustomCard['status']>(card?.status ?? (initialColumn === 'mine' ? 'waiting' : 'available'))
+  // Kept separately so switching to a built-in status and back doesn't lose the custom one being edited.
+  const [custom, setCustom] = useState<CustomStatus>(
+    card && !isBuiltinStatus(card.status) ? card.status : { label: '', colour: PALETTE[2], emphasis: 'normal' },
+  )
+  const isCustom = !isBuiltinStatus(status)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const setCustomStatus = (s: CustomStatus) => {
+    setCustom(s)
+    setStatus(s)
+  }
+  const valid = (ticket.trim() || description.trim()) && (!isCustom || custom.label.trim())
+  const save = () => {
+    if (!valid) return
+    onSave({
+      id: card?.id ?? crypto.randomUUID(),
+      createdAt: card?.createdAt ?? new Date().toISOString(),
+      column,
+      ticket: ticket.trim(),
+      user: user.trim().replace(/^@/, ''),
+      description: description.trim(),
+      link: link.trim(),
+      status: isCustom ? { ...custom, label: custom.label.trim() } : status,
+    })
+  }
+
+  const statusChip = (s: MyStatus | OtherStatus) => (
+    <button key={s} type="button" className={`chip pick status-${s} ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>
+      {STATUS_LABEL[s]}
+    </button>
+  )
+  const saved = customStatuses.filter((s) => !isCustom || s.label !== custom.label)
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form
+        className="modal card-editor"
+        role="dialog"
+        aria-label={card ? 'Edit card' : 'Add card'}
+        onSubmit={(e) => {
+          e.preventDefault()
+          save()
+        }}
+      >
+        <div className="modal-head">
+          <h2>{card ? 'Edit card' : 'Add card'}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="pref-list">
+          <Field label="Column">
+            <div className="segmented">
+              {(['mine', 'others'] as const).map((c) => (
+                <button key={c} type="button" className={column === c ? 'on' : ''} onClick={() => setColumn(c)}>
+                  {c === 'mine' ? 'My PRs' : "Others' PRs"}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <div className="field-row">
+            <Field label="Ticket">
+              <input className="text-input mono" value={ticket} onChange={(e) => setTicket(e.target.value)} placeholder="PDJB-1234" autoFocus />
+            </Field>
+            <Field label="User">
+              <input className="text-input" value={user} onChange={(e) => setUser(e.target.value)} list="card-users" placeholder="Pick or type a name" />
+              <datalist id="card-users">
+                {users.map((u) => (
+                  <option key={u} value={u} />
+                ))}
+              </datalist>
+            </Field>
+          </div>
+          <Field label="Description">
+            <textarea className="text-input" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What's this about?" />
+          </Field>
+          <Field label="Link (optional)">
+            <input className="text-input" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" />
+          </Field>
+          <Field label="Status">
+            <div className="chip-picks">
+              {MY_STATUSES.map(statusChip)}
+              <span className="chip-break" />
+              {OTHER_STATUSES.map(statusChip)}
+              <span className="chip-break" />
+              {saved.map((s) => (
+                <button key={s.label} type="button" className="chip pick" style={{ '--s': s.colour } as React.CSSProperties} onClick={() => setCustomStatus(s)}>
+                  {s.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`chip pick custom-pick ${isCustom ? 'on' : ''}`}
+                style={{ '--s': custom.colour } as React.CSSProperties}
+                onClick={() => setStatus(custom)}
+              >
+                {isCustom ? custom.label || 'Custom' : '+ Custom'}
+              </button>
+            </div>
+          </Field>
+          {isCustom && (
+            <div className="custom-status">
+              <input
+                className="text-input"
+                value={custom.label}
+                onChange={(e) => setCustomStatus({ ...custom, label: e.target.value })}
+                placeholder="Status name"
+                autoFocus
+              />
+              <div className="swatches">
+                {PALETTE.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`swatch ${custom.colour === c ? 'on' : ''}`}
+                    style={{ background: c }}
+                    aria-label={`Colour ${c}`}
+                    onClick={() => setCustomStatus({ ...custom, colour: c })}
+                  />
+                ))}
+                <input
+                  type="color"
+                  className="swatch picker"
+                  value={custom.colour}
+                  title="Any colour"
+                  onChange={(e) => setCustomStatus({ ...custom, colour: e.target.value })}
+                />
+              </div>
+              <div className="segmented">
+                {EMPHASIS.map((o) => (
+                  <button key={o.value} type="button" className={custom.emphasis === o.value ? 'on' : ''} onClick={() => setCustomStatus({ ...custom, emphasis: o.value })}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="modal-foot">
+          {card && (
+            <button type="button" className="btn-ghost danger" onClick={() => onDelete(card.id)}>
+              <Trash2 size={14} /> Delete
+            </button>
+          )}
+          <span className="spacer" />
+          <button type="button" className="btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn-primary" disabled={!valid} title={valid ? undefined : 'Add a ticket or description' + (isCustom ? ', and a status name' : '')}>
+            {card ? 'Save' : 'Add card'}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="field">
+      <span className="field-label">{label}</span>
+      {children}
+    </div>
+  )
+}

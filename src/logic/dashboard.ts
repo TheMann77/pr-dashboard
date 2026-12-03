@@ -32,7 +32,7 @@ export interface Dashboard {
   leaderboard: LeaderboardEntry[]
 }
 
-const EMPHASIS_ORDER: Record<Emphasis, number> = { action: 0, normal: 1, dim: 2 }
+export const EMPHASIS_ORDER: Record<Emphasis, number> = { action: 0, normal: 1, dim: 2 }
 
 function sortCards(cards: Card[]): Card[] {
   return cards.sort(

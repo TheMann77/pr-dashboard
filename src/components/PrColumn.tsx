@@ -1,4 +1,7 @@
+import { ExternalLink, Plus } from 'lucide-react'
 import { config } from '../config'
+import { isBuiltinStatus, statusEmphasis, statusLabel, type CustomCard } from '../customCards'
+import { columnItems } from '../logic/columnItems'
 import { relativeTime } from '../logic/dates'
 import type { Card } from '../logic/dashboard'
 import { STATUS_LABEL } from '../logic/status'
@@ -11,28 +14,41 @@ export function PrColumn({
   now,
   showAuthor,
   showLinked,
+  custom,
+  onAdd,
+  onEdit,
 }: {
   title: string
   groups: Card[][]
   now: Date
   showAuthor?: boolean
   showLinked: boolean
+  custom: CustomCard[]
+  onAdd: () => void
+  onEdit: (card: CustomCard) => void
 }) {
   const visible = groups.map((g) => (showLinked ? g : g.filter((c) => !c.linked)))
   const cards = visible.flat().filter((c) => !c.linked)
-  const actionCount = cards.filter((c) => c.emphasis === 'action').length
+  const count = cards.length + custom.length
+  const actionCount =
+    cards.filter((c) => c.emphasis === 'action').length + custom.filter((c) => statusEmphasis(c.status) === 'action').length
   const cardKey = (c: Card) => `${c.pr.repo}#${c.pr.number}`
   return (
     <section className="column">
       <div className="column-head">
         <span className="section-label">{title}</span>
-        <span className="count">{cards.length}</span>
+        <span className="count">{count}</span>
         {actionCount > 0 && <span className="count action">{actionCount} need action</span>}
+        <button className="col-add" onClick={onAdd} title="Add a card" aria-label={`Add a card to ${title}`}>
+          <Plus />
+        </button>
       </div>
       <div className="card-grid">
-        {cards.length === 0 && <div className="empty">Nothing here 🎉</div>}
-        {visible.map((g) =>
-          g.length === 1 ? (
+        {count === 0 && <div className="empty">Nothing here 🎉</div>}
+        {columnItems(visible, custom).map((item) => {
+          if (item.kind === 'custom') return <CustomCardView key={item.card.id} card={item.card} now={now} onEdit={onEdit} />
+          const g = item.cards
+          return g.length === 1 ? (
             <PrCard key={cardKey(g[0])} card={g[0]} now={now} showAuthor={showAuthor} />
           ) : (
             // Tip of the stack at the top, the PR nearest main at the bottom. Spans one grid row per full card:
@@ -56,8 +72,8 @@ export function PrColumn({
                 ),
               )}
             </div>
-          ),
-        )}
+          )
+        })}
       </div>
     </section>
   )
@@ -83,6 +99,42 @@ function LinkedCard({ card, author }: { card: Card; author: string }) {
       <span className="spacer" />
       <span className="author">{author}</span>
     </a>
+  )
+}
+
+function CustomCardView({ card, now, onEdit }: { card: CustomCard; now: Date; onEdit: (card: CustomCard) => void }) {
+  const { status } = card
+  const builtin = isBuiltinStatus(status)
+  const added = relativeTime(card.createdAt, now)
+  return (
+    <div
+      className={`card custom ${statusEmphasis(status)} ${builtin ? `status-${status}` : ''}`}
+      style={builtin ? undefined : ({ '--s': status.colour } as React.CSSProperties)}
+      role="button"
+      tabIndex={0}
+      title="Custom card · click to edit"
+      onClick={() => onEdit(card)}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onEdit(card))}
+    >
+      <div className="card-top">
+        {card.ticket && <span className="ticket mono">{card.ticket}</span>}
+        <span className="spacer" />
+        {card.user && <span className="author">{card.user}</span>}
+        {card.link && (
+          <a className="card-link" href={card.link} target="_blank" rel="noreferrer" title={card.link} onClick={(e) => e.stopPropagation()}>
+            <ExternalLink />
+          </a>
+        )}
+      </div>
+      <div className="card-title">{card.description}</div>
+      <div className="card-bottom">
+        <span className="chip">{statusLabel(status)}</span>
+        <span className="spacer" />
+        <span className="meta" title={`Added ${added}`}>
+          {added}
+        </span>
+      </div>
+    </div>
   )
 }
 

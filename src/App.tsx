@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { config } from './config'
+import { CardEditor } from './components/CardEditor'
+import { isBuiltinStatus, loadCustomCards, saveCustomCards, type CardColumn, type CustomCard, type CustomStatus } from './customCards'
 import { Header } from './components/Header'
 import { useDashboard, useNow } from './components/hooks'
 import { Leaderboard } from './components/Leaderboard'
@@ -48,6 +50,17 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
   const split = settings.prefs.splitFollowsRatio ? columnSplit(ratio, config.splitClamp) * 100 : 50
   const atDot = Math.abs(sliderPosition(ratio) * 100 - split) < 0.01
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const [customCards, setCustomCards] = useState(loadCustomCards)
+  const [editing, setEditing] = useState<{ column: CardColumn; card?: CustomCard } | null>(null)
+  const closeEditor = useCallback(() => setEditing(null), [])
+  const updateCustomCards = (next: CustomCard[]) => {
+    saveCustomCards(next)
+    setCustomCards(next)
+    setEditing(null)
+  }
+  const customStatuses = [
+    ...new Map(customCards.flatMap((c) => (isBuiltinStatus(c.status) ? [] : [[c.status.label, c.status] as [string, CustomStatus]]))).values(),
+  ]
   const seen = [
     ...(data?.leaderboard.map((e) => e.login) ?? []),
     ...(data?.otherGroups.flat().filter((c) => !c.pr.authorIsBot).map((c) => c.pr.author) ?? []),
@@ -74,11 +87,41 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
       />
       <main className="columns" style={{ gridTemplateColumns: `${split}% ${100 - split}%` }}>
         <RatioGraph history={data?.ratioHistory ?? []} />
-        <PrColumn title="My PRs" groups={data?.myGroups ?? []} now={now} showLinked={settings.prefs.linkedStacks} />
+        <PrColumn
+          title="My PRs"
+          groups={data?.myGroups ?? []}
+          now={now}
+          showLinked={settings.prefs.linkedStacks}
+          custom={customCards.filter((c) => c.column === 'mine')}
+          onAdd={() => setEditing({ column: 'mine' })}
+          onEdit={(card) => setEditing({ column: card.column, card })}
+        />
         <div className={`divider ${atDot ? 'from-dot' : ''}`} style={{ left: `${split}%` }} />
-        <PrColumn title="Others' PRs" groups={data?.otherGroups ?? []} now={now} showAuthor showLinked={settings.prefs.linkedStacks} />
+        <PrColumn
+          title="Others' PRs"
+          groups={data?.otherGroups ?? []}
+          now={now}
+          showAuthor
+          showLinked={settings.prefs.linkedStacks}
+          custom={customCards.filter((c) => c.column === 'others')}
+          onAdd={() => setEditing({ column: 'others' })}
+          onEdit={(card) => setEditing({ column: card.column, card })}
+        />
       </main>
       <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} />
+      {editing && (
+        <CardEditor
+          card={editing.card}
+          column={editing.column}
+          users={[...new Set([...(data ? [data.me] : []), ...Object.keys(settings.people), ...seen])].sort((a, b) =>
+            a.localeCompare(b, undefined, { sensitivity: 'base' }),
+          )}
+          customStatuses={customStatuses}
+          onSave={(card) => updateCustomCards(editing.card ? customCards.map((c) => (c.id === card.id ? card : c)) : [...customCards, card])}
+          onDelete={(id) => updateCustomCards(customCards.filter((c) => c.id !== id))}
+          onClose={closeEditor}
+        />
+      )}
       {settingsOpen && (
         <SettingsPanel
           settings={settings}

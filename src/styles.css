@@ -407,6 +407,29 @@ a {
   background: color-mix(in srgb, var(--pink) 15%, transparent);
   color: var(--pink);
 }
+.col-add {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.col-add:hover {
+  color: var(--text);
+  border-style: solid;
+  border-color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+.col-add svg {
+  width: 13px;
+  height: 13px;
+}
 .card-grid {
   flex: 1;
   min-height: 0;
@@ -517,6 +540,38 @@ a {
 .card.linked .chip {
   font-size: 10px;
   padding: 1px 7px;
+}
+
+/* Hand-made cards: a small folded corner in the status colour marks them out from real PRs. */
+.card.custom {
+  position: relative;
+  cursor: pointer;
+}
+.card.custom::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-top-right-radius: 11px;
+  background: linear-gradient(225deg, color-mix(in srgb, var(--s) 70%, transparent) 50%, transparent 50%);
+}
+.card.custom:focus-visible {
+  outline: 1px solid var(--s);
+}
+.card-link {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: color 0.15s;
+}
+.card-link:hover {
+  color: var(--text);
+}
+.card-link svg {
+  width: 13px;
+  height: 13px;
 }
 
 .status-draft {
@@ -1109,4 +1164,138 @@ a {
   font-weight: 600;
   color: #0f1115;
   background: linear-gradient(90deg, var(--teal), var(--violet));
+}
+
+/* ---------- Custom card editor ---------- */
+
+.card-editor .pref-list {
+  gap: 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.field-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.text-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+.text-input.mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+.text-input:focus {
+  outline: none;
+  border-color: var(--violet);
+}
+.chip-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip-break {
+  flex-basis: 100%;
+  height: 0;
+}
+.chip-break + .chip-break {
+  display: none;
+}
+.chip.pick {
+  border: 1px solid transparent;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.15s, border-color 0.15s;
+}
+.chip.pick:hover {
+  opacity: 0.9;
+}
+.chip.pick.on {
+  opacity: 1;
+  border-color: var(--s);
+}
+.chip.custom-pick:not(.on) {
+  --s: var(--text-2) !important;
+  border: 1px dashed var(--border);
+  background: none;
+}
+.custom-status {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.custom-status .segmented {
+  align-self: flex-start;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  outline: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+.swatch.on {
+  border-color: var(--bg-raised);
+  outline: 2px solid var(--text);
+}
+.swatch.picker {
+  appearance: none;
+  background: conic-gradient(#f87171, #fbbf24, #4ade80, #5eead4, #38bdf8, #a78bfa, #f472b6, #f87171);
+}
+.swatch.picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.swatch.picker::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+  opacity: 0;
+}
+.modal-foot .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-ghost.danger {
+  color: var(--red);
+}
+.btn-ghost.danger:hover {
+  color: var(--red);
+  border-color: var(--red);
+}
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
