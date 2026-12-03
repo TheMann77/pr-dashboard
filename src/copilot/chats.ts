@@ -14,11 +14,11 @@ export interface CopilotChat {
   needsInput: boolean
 }
 
-export type ChatStatus = 'needsInput' | 'waiting' | 'coding'
+export type ChatStatus = 'needsInput' | 'waiting' | 'inProgress'
 
 export const CHAT_STATUS: Record<ChatStatus, CustomStatus> = {
   needsInput: { label: 'Needs input', colour: '#fbbf24', emphasis: 'action' },
-  coding: { label: 'Coding', colour: '#a78bfa', emphasis: 'normal' },
+  inProgress: { label: 'In progress', colour: '#a78bfa', emphasis: 'normal' },
   waiting: { label: 'Waiting on Copilot', colour: '#64748b', emphasis: 'dim' },
 }
 
@@ -32,7 +32,7 @@ export interface ChatCard {
 }
 
 export const chatStatus = (c: Pick<CopilotChat, 'needsInput' | 'running'>): ChatStatus =>
-  c.needsInput ? 'needsInput' : c.running ? 'waiting' : 'coding'
+  c.needsInput ? 'needsInput' : c.running ? 'waiting' : 'inProgress'
 
 /**
  * Chats for the dashboard's repos with a ticket in their name, that are on a branch of their own and don't have a PR

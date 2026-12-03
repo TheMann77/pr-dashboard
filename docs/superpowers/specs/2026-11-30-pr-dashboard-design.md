@@ -75,7 +75,7 @@ Shows my local Copilot app chats for tickets that don't have a PR yet as cards i
 Every 30s it reads `data.db` and `data.db-wal`, folds the committed WAL frames into an in-memory copy (checksums validated, torn frames ignored) and queries it with sql.js. A chat is shown if its workspace and session aren't archived, its project is one of the dashboard's repos, it isn't on main/master/the default branch, its name (workspace name, else session title) contains a ticket (`PDJB-2235: Description`; the ticket is stripped as for PR titles), it didn't create a PR, and none of my open PRs has the same numbered ticket or the same head branch. Status, from the last 1MB of the session's `session-state/<id>/events.jsonl`:
 - **Needs input** (action, amber): an `ask_user` call or permission request with no completion since (a shutdown, resume or abort clears them).
 - **Waiting on Copilot** (dim, slate): otherwise, if the session is running.
-- **Coding** (normal, violet): otherwise.
+- **In progress** (normal, violet): otherwise.
 Chat cards show the ticket, description, status, a bot icon and when the chat started, sort with the other cards and count towards the column and action counts. They aren't clickable; the tooltip shows the branch. This relies on the app's undocumented storage, so may break if it changes; plan approvals aren't detected.
 
 ## Data fetching

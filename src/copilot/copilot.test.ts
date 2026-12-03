@@ -95,7 +95,7 @@ describe('chatCards', () => {
 
   it('makes a card from the ticket and description in the chat name', () => {
     expect(chatCards([chat({})], opts)).toEqual([
-      { id: 's', ticket: 'PDJB-100', description: 'Do a thing', branch: 'feat/PDJB-100-thing', status: CHAT_STATUS.coding, createdAt: '2026-12-01T00:00:00Z' },
+      { id: 's', ticket: 'PDJB-100', description: 'Do a thing', branch: 'feat/PDJB-100-thing', status: CHAT_STATUS.inProgress, createdAt: '2026-12-01T00:00:00Z' },
     ])
   })
 
