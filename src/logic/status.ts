@@ -134,6 +134,9 @@ export function otherPrStatus(pr: PullRequest, me: string, rules: Rules = defaul
     return !answered(replies.reduce((a, b) => (commentTime(b) >= commentTime(a) ? b : a)))
   })
   if (hasUnansweredReply) return 'responses'
+  // I'm part-way through a (re-)review, so it's in hand whatever else is going on.
+  const pending = pr.pendingReview || pr.reviews.some((r) => r.author === me && r.state === 'PENDING')
+  if (pending && rules.pendingReviewIsReviewing) return 'reviewing'
 
   const requested = pr.requestedReviewers.includes(me)
   // GitHub clears my pending request when I review, so a request alongside a review is a re-request.
@@ -143,9 +146,9 @@ export function otherPrStatus(pr: PullRequest, me: string, rules: Rules = defaul
       (r) => r.author !== pr.author && r.author !== me && !r.isBot && r.submittedAt && r.state !== 'PENDING' && r.state !== 'DISMISSED',
     )
     if (reviewedByOthers && rules.reviewedByOthersDims) return 'reviewed'
-    if (pr.assignees.includes(me)) return 'reviewing'
+    if (pr.assignees.includes(me) && rules.assignedIsReviewing) return 'reviewing'
     // Assigned to someone else to review.
-    return pr.assignees.some((a) => a !== pr.author) && rules.assignedDims ? 'inReview' : 'available'
+    return pr.assignees.some((a) => a !== pr.author && a !== me) && rules.assignedDims ? 'inReview' : 'available'
   }
   return 'awaiting'
 }

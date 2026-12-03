@@ -25,6 +25,10 @@ export interface Rules {
   reviewedByOthersDims: boolean
   // Others' PRs: grey out when assigned to someone other than the author.
   assignedDims: boolean
+  // Others' PRs: show Reviewing when I'm assigned (and haven't reviewed yet).
+  assignedIsReviewing: boolean
+  // Others' PRs: show Reviewing while I have an unsubmitted (pending) review.
+  pendingReviewIsReviewing: boolean
   // Others' PRs: a pending review request for me needs action.
   reviewRequested: boolean
   // Others' PRs: a request after I've already reviewed counts too.
@@ -41,6 +45,8 @@ export const defaultRules: Rules = {
   commentsCountAsReview: false,
   reviewedByOthersDims: true,
   assignedDims: true,
+  pendingReviewIsReviewing: true,
+  assignedIsReviewing: true,
   reviewRequested: true,
   rereviewRequests: true,
 }

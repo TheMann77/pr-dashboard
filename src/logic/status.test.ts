@@ -129,7 +129,7 @@ describe('otherPrStatus', () => {
 
   it('is available when I have not reviewed', () => {
     expect(otherPrStatus(pr({ comments: [c(ME, t(1))] }), ME)).toBe('available')
-    expect(otherPrStatus(pr({ reviews: [review(ME, 'PENDING', t(1))] }), ME)).toBe('available')
+    expect(otherPrStatus(pr({ reviews: [review(ME, 'PENDING', t(1))] }), ME, { ...defaultRules, pendingReviewIsReviewing: false })).toBe('available')
   })
 
   it('is reviewed when someone else (not the author or a bot) has reviewed and I have not', () => {
@@ -148,7 +148,7 @@ describe('otherPrStatus', () => {
     const draft = (at: string) => ({ ...c(ME, at), reviewId: 'R1' })
     const pending = review(ME, 'PENDING', t(1))
     const thread = (comments: ReturnType<typeof c>[]) => ({ isResolved: false, resolvedBy: null, comments })
-    expect(otherPrStatus(pr({ reviews: [pending], threads: [thread([draft(t(1)), c('alice', t(2))])] }), ME)).toBe('available')
+    expect(otherPrStatus(pr({ reviews: [pending], threads: [thread([draft(t(1)), c('alice', t(2))])] }), ME)).toBe('reviewing')
     // A draft reply only answers a response when the rule is on.
     const published = { ...c(ME, t(1), [], t(1)), reviewId: 'R0' }
     const replied = pr({ threads: [thread([published, c('alice', t(2)), draft(t(3))])] })
@@ -239,6 +239,17 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(rerequested, ME, { ...defaultRules, rereviewRequests: false })).toBe('awaiting')
     // Replies to my comments still come first.
     expect(otherPrStatus(pr({ requestedReviewers: [ME], reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([c('alice', t(3))])] }), ME)).toBe('responses')
+  })
+
+  it('is reviewing while I have a pending review, unless the rule is off', () => {
+    expect(otherPrStatus(pr({ pendingReview: true, requestedReviewers: [ME] }), ME)).toBe('reviewing')
+    expect(otherPrStatus(pr({ pendingReview: true, reviews: [review(ME, 'APPROVED', t(2))] }), ME)).toBe('reviewing')
+    expect(otherPrStatus(pr({ reviews: [review('bob', 'APPROVED', t(1)), { ...review(ME, 'PENDING', t(2)), submittedAt: null }] }), ME)).toBe('reviewing')
+    expect(otherPrStatus(pr({ pendingReview: true }), ME, { ...defaultRules, pendingReviewIsReviewing: false })).toBe('available')
+    expect(otherPrStatus(pr({ assignees: [ME] }), ME)).toBe('reviewing')
+    expect(otherPrStatus(pr({ assignees: [ME] }), ME, { ...defaultRules, assignedIsReviewing: false })).toBe('available')
+    const replied = pr({ pendingReview: true, reviews: [review(ME, 'COMMENTED', t(2), 'Summary')], threads: [myThread([c('alice', t(3))])] })
+    expect(otherPrStatus(replied, ME)).toBe('responses')
   })
 })
 

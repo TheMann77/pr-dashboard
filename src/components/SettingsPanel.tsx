@@ -39,6 +39,8 @@ const RULES: { group: string; items: { key: keyof Rules; label: string; hint: st
       { key: 'rereviewRequests', label: 'Re-requests reopen a review', hint: 'A request after I’ve reviewed means it needs reviewing again.' },
       { key: 'reactionAnswersReply', label: 'Reactions answer replies', hint: 'Reacting to a reply to my review comment counts as responding.' },
       { key: 'reviewedByOthersDims', label: 'Grey out PRs others have reviewed', hint: 'Show Reviewed once someone else has submitted a review.' },
+      { key: 'assignedIsReviewing', label: 'Assigned to me shows Reviewing', hint: 'Show Reviewing when I’m assigned and haven’t reviewed yet.' },
+      { key: 'pendingReviewIsReviewing', label: 'Pending reviews show Reviewing', hint: 'Show Reviewing while I have a review started but not submitted.' },
       { key: 'assignedDims', label: 'Grey out PRs assigned to others', hint: 'Show In review when someone other than the author is assigned.' },
     ],
   },

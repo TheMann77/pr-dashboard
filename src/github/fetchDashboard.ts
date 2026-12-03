@@ -18,6 +18,7 @@ interface SummaryRepo {
     mergeable: 'MERGEABLE' | 'CONFLICTING' | 'UNKNOWN'
     assignees: Nodes<{ login: string }>
     reviewRequests: Nodes<{ requestedReviewer: { login?: string } | null }>
+  myPending: { totalCount: number }
     updatedAt: string
     baseRefName: string
     headRefName: string
@@ -76,7 +77,7 @@ export function mapCi(state: string | undefined): CiState {
   }
 }
 
-export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt' | 'inMergeQueue' | 'conflicts' | 'assignees' | 'requestedReviewers'> {
+export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiState = 'none'): Omit<PullRequest, 'updatedAt' | 'inMergeQueue' | 'conflicts' | 'assignees' | 'requestedReviewers' | 'pendingReview'> {
   const ignored = new Set(ignoredUsers)
   const keep = (a: Actor): a is { login: string } => !isBot(a) && !ignored.has(a!.login)
   const keepIncludingBots = (a: Actor): a is { login: string } => !!a && !ignored.has(a.login)
@@ -186,6 +187,7 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
         conflicts: p.mergeable === 'CONFLICTING',
         assignees: p.assignees.nodes.map((a) => a.login),
         requestedReviewers: p.reviewRequests.nodes.flatMap((r) => r.requestedReviewer?.login ?? []),
+        pendingReview: p.myPending.totalCount > 0,
       })),
   )
 
@@ -196,11 +198,11 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
   for (const key of cache.keys()) if (!openKeys.has(key)) cache.delete(key)
   let openPrs: PullRequest[]
   try {
-    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, conflicts, assignees, requestedReviewers }) => {
+    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, conflicts, assignees, requestedReviewers, pendingReview }) => {
       const key = `${repo}#${number}`
       const cached = cache.get(key)
       const previous = cached
-      const live = { ci, updatedAt, inMergeQueue, conflicts, assignees, requestedReviewers }
+      const live = { ci, updatedAt, inMergeQueue, conflicts, assignees, requestedReviewers, pendingReview }
       if (isFresh(cached, updatedAt, me, fetchedAt, cfg.rules, live)) return { ...cached.pr, ...live }
       const [owner, name] = repo.split('/')
       let data: { repository: { pullRequest: RawPr } }

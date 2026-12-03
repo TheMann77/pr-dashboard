@@ -62,6 +62,8 @@ export interface PullRequest {
   assignees: string[]
   // Users with a pending review request (GitHub removes a request once that person reviews).
   requestedReviewers: string[]
+  // I've started a review that isn't submitted yet (only visible to me). Missing in older cached entries.
+  pendingReview?: boolean
   reviews: Review[]
   threads: Thread[]
   comments: Comment[]
