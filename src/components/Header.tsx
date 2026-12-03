@@ -1,3 +1,4 @@
+import { LogOut, RefreshCw, Settings } from 'lucide-react'
 import { relativeTime } from '../logic/dates'
 import type { Dashboard } from '../logic/dashboard'
 
@@ -49,19 +50,24 @@ export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRe
           ) : (
             <span>{updatedAt ? `updated ${relativeTime(updatedAt.toISOString(), now)}` : 'loading…'}</span>
           )}
-          <button className="icon-btn" onClick={onRefresh} title="Refresh now" aria-label="Refresh now">
-            ⟳
-          </button>
-          <button className="icon-btn" onClick={onSettings} title="Settings" aria-label="Settings">
-            ⚙
-          </button>
-          <button className="icon-btn" onClick={onSignOut} title="Disconnect token" aria-label="Disconnect token">
-            ⏻
-          </button>
         </div>
       </div>
 
       <div className="header-side right">
+        <div className="stat">
+          <div className="stat-label" aria-hidden>&nbsp;</div>
+          <div className="header-actions">
+            <button className="hdr-btn" onClick={onRefresh} title="Refresh now" aria-label="Refresh now">
+              <RefreshCw className={loading ? 'spin' : ''} />
+            </button>
+            <button className="hdr-btn" onClick={onSettings} title="Settings" aria-label="Settings">
+              <Settings />
+            </button>
+            <button className="hdr-btn" onClick={onSignOut} title="Disconnect token" aria-label="Disconnect token">
+              <LogOut />
+            </button>
+          </div>
+        </div>
         <Stat label="PRs raised" value={data?.allTime.raised ?? '—'} />
         <Stat label="PRs reviewed" value={data?.allTime.reviewed ?? '—'} />
       </div>

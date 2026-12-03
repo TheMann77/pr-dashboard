@@ -188,6 +188,39 @@ a {
 .icon-btn:hover {
   color: var(--text);
 }
+/* Same height as .stat-value so the buttons line up with the big numbers beside them. */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(34px * 1.1);
+}
+.hdr-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.hdr-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+}
+.hdr-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.hdr-btn .spin {
+  animation: spin 1s linear infinite;
+}
 
 /* ---------- Ratio slider ---------- */
 
