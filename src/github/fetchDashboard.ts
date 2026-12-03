@@ -35,7 +35,7 @@ interface RawPr {
   createdAt: string
   reviewDecision: PullRequest['reviewDecision']
   author: Actor
-  reviews: Nodes<{ id: string; author: Actor; state: Review['state']; body: string; submittedAt: string | null; reactions: Nodes<RawReaction> }>
+  reviews: Nodes<{ id: string; author: Actor; state: Review['state']; body: string; createdAt: string; submittedAt: string | null; reactions: Nodes<RawReaction> }>
   reviewThreads: Nodes<{
     isResolved: boolean
     resolvedBy: { login: string } | null
@@ -50,7 +50,7 @@ interface RawPr {
   timelineItems: Nodes<{ createdAt?: string; requestedReviewer?: { login?: string } | null }>
 }
 
-type RawReviewedPr = { author: Actor; reviews: Nodes<{ state: string; body: string; submittedAt: string | null }> }
+type RawReviewedPr = { author: Actor; reviews: Nodes<{ state: string; body: string; createdAt: string; submittedAt: string | null }> }
 
 const isBot = (a: Actor) => !a || a.__typename === 'Bot' || a.login.endsWith('[bot]')
 
@@ -119,6 +119,7 @@ export function mapPr(repo: string, raw: RawPr, ignoredUsers: string[], ci: CiSt
         author: r.author!.login,
         state: r.state,
         body: r.body,
+        createdAt: r.createdAt,
         submittedAt: r.submittedAt,
         isBot: isBot(r.author),
         reactions: reactions(r.reactions),

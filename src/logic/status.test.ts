@@ -289,6 +289,13 @@ describe('configurable rules', () => {
     expect(otherPrStatus(p, ME, on('commentsCountAsReview'))).toBe('awaiting')
   })
 
+  it('counts a body-less comment review as a review when it was started before being submitted', () => {
+    const started = { ...review(ME, 'COMMENTED', '2026-11-10T10:04:00Z'), createdAt: '2026-11-10T10:00:00Z' }
+    const standalone = { ...review(ME, 'COMMENTED', '2026-11-10T10:00:02Z'), createdAt: '2026-11-10T10:00:00Z' }
+    expect(otherPrStatus(pr({ assignees: [ME], reviews: [started] }), ME)).toBe('awaiting')
+    expect(otherPrStatus(pr({ assignees: [ME], reviews: [standalone] }), ME)).toBe('reviewing')
+  })
+
   it('others reviewing or being assigned only grey out a PR when their rules are on', () => {
     expect(otherPrStatus(pr({ reviews: [review('bob', 'APPROVED', t(1))] }), ME, off('reviewedByOthersDims'))).toBe('available')
     expect(otherPrStatus(pr({ assignees: ['bob'] }), ME, off('assignedDims'))).toBe('available')

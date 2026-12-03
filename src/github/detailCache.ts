@@ -3,7 +3,7 @@ import { myPrStatus, otherPrStatus } from '../logic/status'
 import type { PullRequest } from '../types'
 
 // Bump when the PullRequest shape or mapping changes so stale entries are discarded.
-const STORAGE_KEY = 'pr-dashboard.details.v2'
+const STORAGE_KEY = 'pr-dashboard.details.v3'
 
 export interface CachedDetail {
   updatedAt: string
@@ -47,7 +47,7 @@ export function isFresh(
 
 export function loadDetailCache(): Map<string, CachedDetail> {
   try {
-    localStorage.removeItem('pr-dashboard.details.v1')
+    for (const old of ['v1', 'v2']) localStorage.removeItem(`pr-dashboard.details.${old}`)
     const raw = localStorage.getItem(STORAGE_KEY)
     return new Map(raw ? (JSON.parse(raw) as [string, CachedDetail][]) : [])
   } catch {

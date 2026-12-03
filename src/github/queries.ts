@@ -31,7 +31,7 @@ export const REVIEWED_QUERY = (repos: string[], me: string) => `query($after: St
     .map((r) => `repo:${r}`)
     .join(' ')} sort:updated-desc") {
     pageInfo { hasNextPage endCursor }
-    nodes { ... on PullRequest { ${ACTOR} reviews(last: 20, author: "${me}") { nodes { state body submittedAt } } } }
+    nodes { ... on PullRequest { ${ACTOR} reviews(last: 20, author: "${me}") { nodes { state body createdAt submittedAt } } } }
   }
 }`
 
@@ -41,7 +41,7 @@ export const PR_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: 
     pullRequest(number: $number) {
       number title url isDraft createdAt reviewDecision
       ${ACTOR}
-      reviews(first: 40) { nodes { id ${ACTOR} state body submittedAt ${REACTIONS} } }
+      reviews(first: 40) { nodes { id ${ACTOR} state body createdAt submittedAt ${REACTIONS} } }
       reviewThreads(first: 40) {
         nodes {
           isResolved

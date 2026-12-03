@@ -104,15 +104,24 @@ const commentTime = (c: Comment) => toMs(c.reviewSubmittedAt ?? c.createdAt)
 // Part of a review I haven't submitted yet, so only I can see it.
 const isDraft = (c: Comment) => !!c.reviewId && !c.reviewSubmittedAt
 
+type ReviewLike = { state: string; body: string; createdAt?: string; submittedAt?: string | null }
+
+// A started review exists from its first draft comment until it's submitted; a standalone comment is created and
+// submitted at once (within a few seconds in practice).
+const STARTED_REVIEW_MS = 10 * 1000
+const wasStartedReview = (r: ReviewLike) =>
+  !!r.createdAt && !!r.submittedAt && toMs(r.submittedAt) - toMs(r.createdAt) > STARTED_REVIEW_MS
+
 /**
- * Approvals, change requests and comment reviews with summary text. GitHub records single inline comments and
- * thread replies as COMMENTED reviews with no body; those are just comments.
+ * Approvals, change requests, comment reviews with summary text, and comment reviews submitted via "Finish your
+ * review". GitHub records standalone inline comments and thread replies as COMMENTED reviews with no body too;
+ * those are just comments.
  */
-export const isSubmittedReview = (r: { state: string; body: string }) =>
-  r.state !== 'PENDING' && (r.state !== 'COMMENTED' || r.body.trim() !== '')
+export const isSubmittedReview = (r: ReviewLike) =>
+  r.state !== 'PENDING' && (r.state !== 'COMMENTED' || r.body.trim() !== '' || wasStartedReview(r))
 
 /** Whether one of my reviews counts as reviewing the PR (for statuses, the ratio and Due to review). */
-export const countsAsReview = (r: { state: string; body: string }, rules: Rules = defaultRules) =>
+export const countsAsReview = (r: ReviewLike, rules: Rules = defaultRules) =>
   r.state !== 'PENDING' && (rules.commentsCountAsReview || isSubmittedReview(r))
 
 export function otherPrStatus(pr: PullRequest, me: string, rules: Rules = defaultRules): OtherStatus {

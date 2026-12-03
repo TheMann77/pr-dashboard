@@ -29,6 +29,8 @@ export interface Review {
   author: string
   state: ReviewState
   body: string
+  // When the review was started: the first draft comment, or the moment of submission for a standalone comment.
+  createdAt?: string
   submittedAt: string | null
   isBot?: boolean
   reactions: Reaction[]
