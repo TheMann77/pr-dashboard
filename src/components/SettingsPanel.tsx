@@ -11,7 +11,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'display', label: 'Display' },
 ]
 
-const PREFS: { key: keyof Prefs; label: string; hint: string }[] = [
+const PREFS: { key: Exclude<keyof Prefs, 'copilotChats'>; label: string; hint: string }[] = [
   {
     key: 'splitFollowsRatio',
     label: 'Split follows the ratio',
@@ -70,14 +70,26 @@ const RULES: { group: string; items: { key: keyof Rules; label: string; hint: st
 
 const CATEGORY_LABEL: Record<Category, string> = { team: 'Team', dev: 'Dev', nonDev: 'Lead' }
 
-function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Toggle({
+  label,
+  hint,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string
+  hint: string
+  checked: boolean
+  onChange: (v: boolean) => void
+  disabled?: boolean
+}) {
   return (
-    <label className="pref">
+    <label className={`pref ${disabled ? 'disabled' : ''}`}>
       <span className="pref-text">
         <span className="pref-label">{label}</span>
         <span className="pref-hint">{hint}</span>
       </span>
-      <input type="checkbox" className="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </label>
   )
 }
@@ -130,6 +142,7 @@ interface Props {
   // Logins seen on the dashboard (open PR authors and people I've reviewed), offered as quick adds.
   seen: string[]
   me?: string
+  chats: { supported: boolean; folderName: string | null; error: string | null; choose: () => void }
   onSave: (s: Settings) => void
   onClose: () => void
 }
@@ -150,7 +163,7 @@ function fromRows(rows: Map<string, Choice>): Pick<Settings, 'people' | 'ignored
   return { people, ignoredUsers }
 }
 
-export function SettingsPanel({ settings, seen, me, onSave, onClose }: Props) {
+export function SettingsPanel({ settings, seen, me, chats, onSave, onClose }: Props) {
   const [tab, setTab] = useState<Tab>('people')
   const [rows, setRows] = useState(() => toRows(settings))
   const [prefs, setPrefs] = useState(settings.prefs)
@@ -202,6 +215,27 @@ export function SettingsPanel({ settings, seen, me, onSave, onClose }: Props) {
             {PREFS.map((p) => (
               <Toggle key={p.key} label={p.label} hint={p.hint} checked={prefs[p.key]} onChange={(v) => setPrefs({ ...prefs, [p.key]: v })} />
             ))}
+            <section className="pref-group">
+              <h3>Copilot chats</h3>
+              <Toggle
+                label="Show Copilot chats"
+                hint={
+                  chats.supported
+                    ? 'Show Copilot app chats named after a ticket that has no PR yet in My PRs. Read-only: the dashboard can never change your chats.'
+                    : 'Needs Chrome or Edge, which can give a website read-only access to a folder.'
+                }
+                checked={prefs.copilotChats}
+                disabled={!chats.supported}
+                onChange={(v) => setPrefs({ ...prefs, copilotChats: v })}
+              />
+              {chats.supported && (
+                <Row label="Copilot folder" hint={chats.error ?? 'The .copilot folder in your user folder, e.g. C:\\Users\\you\\.copilot. Stays on this computer.'}>
+                  <button className="btn-ghost folder-btn" onClick={chats.choose} title="Choose the folder (read-only access)">
+                    {chats.folderName ? `${chats.folderName} · Change` : 'Choose folder'}
+                  </button>
+                </Row>
+              )}
+            </section>
           </div>
         )}
 

@@ -8,6 +8,8 @@ export interface Prefs {
   linkedStacks: boolean
   // Within each emphasis band, list the most recently raised PRs first; otherwise the oldest first.
   newestFirst: boolean
+  // Show my Copilot app chats for tickets that don't have a PR yet, read from the local .copilot folder.
+  copilotChats: boolean
 }
 
 /** Numeric settings: the ratio window and colour thresholds. */
@@ -24,7 +26,7 @@ export interface Settings {
 
 const STORAGE_KEY = 'pr-dashboard.settings.v1'
 
-export const defaultPrefs = (): Prefs => ({ splitFollowsRatio: true, linkedStacks: true, newestFirst: false })
+export const defaultPrefs = (): Prefs => ({ splitFollowsRatio: true, linkedStacks: true, newestFirst: false, copilotChats: false })
 
 export const defaultLimits = (): Limits => ({
   ratioWindowWorkingDays: config.ratioWindowWorkingDays,

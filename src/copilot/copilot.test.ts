@@ -1,0 +1,124 @@
+import { readFileSync } from 'node:fs'
+import initSqlJs from 'sql.js'
+import { describe, expect, it } from 'vitest'
+import { awaitingInput, chatCards, CHAT_STATUS, type CopilotChat } from './chats'
+import { applyWal } from './wal'
+
+describe('applyWal', async () => {
+  // Made by real SQLite (page size 1024): t = [0] in the database file, then three commits in the WAL, of one, two
+  // and one frames: insert 1 into t; create table u; insert 'a' into u.
+  const db = new Uint8Array(readFileSync(new URL('./fixtures/wal.db', import.meta.url)))
+  const wal = new Uint8Array(readFileSync(new URL('./fixtures/wal.db-wal', import.meta.url)))
+  const SQL = await initSqlJs()
+  const FRAME = 24 + 1024
+  const query = (bytes: Uint8Array, sql: string) => {
+    const conn = new SQL.Database(bytes)
+    try {
+      return conn.exec(sql)[0]?.values.flat() ?? []
+    } finally {
+      conn.close()
+    }
+  }
+  const tables = (bytes: Uint8Array) => query(bytes, "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+
+  it('includes every committed change', () => {
+    const merged = applyWal(db, wal)
+    expect(query(merged, 'SELECT x FROM t')).toEqual([0, 1])
+    expect(query(merged, 'SELECT y FROM u')).toEqual(['a'])
+  })
+
+  it('reads just the database file without a WAL', () => {
+    expect(query(applyWal(db, null), 'SELECT x FROM t')).toEqual([0])
+    expect(tables(applyWal(db, null))).toEqual(['t'])
+  })
+
+  it('drops a commit that was only partly written', () => {
+    const merged = applyWal(db, wal.slice(0, 32 + 2 * FRAME))
+    expect(query(merged, 'SELECT x FROM t')).toEqual([0, 1])
+    expect(tables(merged)).toEqual(['t'])
+  })
+
+  it('stops at a frame with a bad checksum', () => {
+    const torn = wal.slice()
+    torn[32 + 2 * FRAME + 24 + 100] ^= 0xff
+    expect(tables(applyWal(db, torn))).toEqual(['t'])
+  })
+
+  it('leaves its inputs alone', () => {
+    const before = [db.slice(), wal.slice()]
+    applyWal(db, wal)
+    expect([db, wal]).toEqual(before)
+  })
+})
+
+describe('awaitingInput', () => {
+  const log = (...events: object[]) => events.map((e) => JSON.stringify(e)).join('\n')
+  const ask = (id: string) => ({ type: 'tool.execution_start', data: { toolName: 'ask_user', toolCallId: id } })
+  const done = (id: string) => ({ type: 'tool.execution_complete', data: { toolCallId: id } })
+
+  it('is waiting on an unanswered question or permission prompt', () => {
+    expect(awaitingInput(log(ask('a')))).toBe(true)
+    expect(awaitingInput(log({ type: 'permission.requested', data: { requestId: 'p' } }))).toBe(true)
+  })
+
+  it('is not waiting once answered, or for other tools', () => {
+    expect(awaitingInput(log(ask('a'), done('a')))).toBe(false)
+    expect(awaitingInput(log({ type: 'permission.requested', data: { requestId: 'p' } }, { type: 'permission.completed', data: { requestId: 'p' } }))).toBe(false)
+    expect(awaitingInput(log({ type: 'tool.execution_start', data: { toolName: 'powershell', toolCallId: 'x' } }))).toBe(false)
+  })
+
+  it('forgets questions left open when the session stopped', () => {
+    expect(awaitingInput(log(ask('a'), { type: 'session.shutdown' }))).toBe(false)
+    expect(awaitingInput(log(ask('a'), { type: 'abort' }, ask('b')))).toBe(true)
+  })
+
+  it('skips lines it cannot parse, like a cut-off first line', () => {
+    expect(awaitingInput(`"toolCallId":"z"}}\n${log(ask('a'))}\n{"type":`)).toBe(true)
+  })
+})
+
+describe('chatCards', () => {
+  const chat = (over: Partial<CopilotChat>): CopilotChat => ({
+    sessionId: 's',
+    name: 'PDJB-100: Do a thing',
+    repo: 'org/app',
+    branch: 'feat/PDJB-100-thing',
+    defaultBranch: 'main',
+    createdAt: '2026-12-01T00:00:00Z',
+    hasPr: false,
+    running: false,
+    needsInput: false,
+    ...over,
+  })
+  const opts = { repos: ['org/app'], ticketPrefix: 'PDJB', myTickets: ['PDJB-200', 'PDJB-NONE'], myBranches: ['org/app:feat/other'] }
+  const shown = (chats: CopilotChat[]) => chatCards(chats, opts).map((c) => c.id)
+
+  it('makes a card from the ticket and description in the chat name', () => {
+    expect(chatCards([chat({})], opts)).toEqual([
+      { id: 's', ticket: 'PDJB-100', description: 'Do a thing', branch: 'feat/PDJB-100-thing', status: CHAT_STATUS.coding, createdAt: '2026-12-01T00:00:00Z' },
+    ])
+  })
+
+  it('needs a ticket, one of the repos and a branch of its own', () => {
+    expect(shown([chat({ name: '1709: Manage users' })])).toEqual([])
+    expect(shown([chat({ repo: 'org/other' })])).toEqual([])
+    expect(shown([chat({ branch: 'main' }), chat({ branch: 'develop', defaultBranch: 'develop' })])).toEqual([])
+    expect(shown([chat({ repo: 'Org/App' })])).toEqual(['s'])
+  })
+
+  it('leaves out chats that already have a PR', () => {
+    expect(shown([chat({ hasPr: true })])).toEqual([])
+    expect(shown([chat({ name: 'PDJB-200 Other thing' })])).toEqual([])
+    expect(shown([chat({ branch: 'feat/other' })])).toEqual([])
+  })
+
+  it('does not match placeholder tickets to PRs', () => {
+    expect(shown([chat({ name: 'PDJB-NONE: Tidy up' })])).toEqual(['s'])
+  })
+
+  it('shows input needed over Copilot working', () => {
+    const status = (c: Partial<CopilotChat>) => chatCards([chat(c)], opts)[0].status
+    expect(status({ needsInput: true, running: true })).toBe(CHAT_STATUS.needsInput)
+    expect(status({ running: true })).toBe(CHAT_STATUS.waiting)
+  })
+})

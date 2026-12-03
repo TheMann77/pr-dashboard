@@ -1,5 +1,6 @@
-import { ExternalLink, Plus } from 'lucide-react'
+import { Bot, ExternalLink, Plus } from 'lucide-react'
 import { config } from '../config'
+import type { ChatCard } from '../copilot/chats'
 import { isBuiltinStatus, statusEmphasis, statusLabel, type CustomCard } from '../customCards'
 import { columnItems } from '../logic/columnItems'
 import { relativeTime } from '../logic/dates'
@@ -18,6 +19,8 @@ export function PrColumn({
   custom,
   onAdd,
   onEdit,
+  chats = [],
+  onConnectChats,
 }: {
   title: string
   groups: Card[][]
@@ -28,12 +31,16 @@ export function PrColumn({
   custom: CustomCard[]
   onAdd: () => void
   onEdit: (card: CustomCard) => void
+  chats?: ChatCard[]
+  onConnectChats?: () => void
 }) {
   const visible = groups.map((g) => (showLinked ? g : g.filter((c) => !c.linked)))
   const cards = visible.flat().filter((c) => !c.linked)
-  const count = cards.length + custom.length
+  const count = cards.length + custom.length + chats.length
   const actionCount =
-    cards.filter((c) => c.emphasis === 'action').length + custom.filter((c) => statusEmphasis(c.status) === 'action').length
+    cards.filter((c) => c.emphasis === 'action').length +
+    custom.filter((c) => statusEmphasis(c.status) === 'action').length +
+    chats.filter((c) => c.status.emphasis === 'action').length
   const cardKey = (c: Card) => `${c.pr.repo}#${c.pr.number}`
   return (
     <section className="column">
@@ -41,13 +48,19 @@ export function PrColumn({
         <span className="section-label">{title}</span>
         <span className="count">{count}</span>
         {actionCount > 0 && <span className="count action">{actionCount} need action</span>}
+        {onConnectChats && (
+          <button className="chat-connect" onClick={onConnectChats} title="Allow the dashboard to read your Copilot chats again">
+            <Bot /> Connect chats
+          </button>
+        )}
         <button className="col-add" onClick={onAdd} title="Add a card" aria-label={`Add a card to ${title}`}>
           <Plus />
         </button>
       </div>
       <div className="card-grid">
         {count === 0 && <div className="empty">Nothing here 🎉</div>}
-        {columnItems(visible, custom, newestFirst).map((item) => {
+        {columnItems(visible, custom, newestFirst, chats).map((item) => {
+          if (item.kind === 'chat') return <ChatCardView key={item.chat.id} chat={item.chat} now={now} />
           if (item.kind === 'custom') return <CustomCardView key={item.card.id} card={item.card} now={now} onEdit={onEdit} />
           const g = item.cards
           return g.length === 1 ? (
@@ -134,6 +147,28 @@ function CustomCardView({ card, now, onEdit }: { card: CustomCard; now: Date; on
         <span className="spacer" />
         <span className="meta" title={`Added ${added}`}>
           {added}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** A Copilot app chat for a ticket that doesn't have a PR yet. Read-only, so not clickable. */
+function ChatCardView({ chat, now }: { chat: ChatCard; now: Date }) {
+  const started = relativeTime(chat.createdAt, now)
+  return (
+    <div className={`card chat ${chat.status.emphasis}`} style={{ '--s': chat.status.colour } as React.CSSProperties} title={`Copilot chat · ${chat.branch}`}>
+      <div className="card-top">
+        <span className="ticket mono">{chat.ticket}</span>
+        <span className="spacer" />
+        <Bot className="chat-icon" aria-label="Copilot chat" />
+      </div>
+      <div className="card-title">{chat.description}</div>
+      <div className="card-bottom">
+        <span className="chip">{chat.status.label}</span>
+        <span className="spacer" />
+        <span className="meta" title={`Chat started ${started}`}>
+          {started}
         </span>
       </div>
     </div>

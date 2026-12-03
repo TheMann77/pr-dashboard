@@ -614,6 +614,32 @@ a {
 .card.custom:focus-visible {
   outline: 1px solid var(--s);
 }
+/* Copilot chats: the bot icon in the status colour marks them out from PRs. */
+.chat-icon {
+  width: 14px;
+  height: 14px;
+  color: var(--s);
+}
+.chat-connect {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, #a78bfa 50%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #a78bfa 10%, transparent);
+  color: #a78bfa;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.chat-connect:hover {
+  background: color-mix(in srgb, #a78bfa 20%, transparent);
+}
+.chat-connect svg {
+  width: 12px;
+  height: 12px;
+}
 .card-link {
   display: grid;
   place-items: center;
@@ -1371,6 +1397,14 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.pref.disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.folder-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .btn-ghost.danger {
   color: var(--red);

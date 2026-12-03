@@ -29,6 +29,8 @@ export interface Dashboard {
   // Stacked PRs are grouped together; a group is a single card for unstacked PRs.
   myGroups: Card[][]
   otherGroups: Card[][]
+  // Head branches of my open PRs, as "owner/repo:branch".
+  myBranches: string[]
   leaderboard: LeaderboardEntry[]
 }
 
@@ -89,6 +91,9 @@ export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfi
     ratioHistory: ratioHistory(raw.myRecentPrs, reviewedPrs, now, cfg.ratioWindowWorkingDays, cfg.ratioHistoryWorkingDays),
     myGroups: stackGroups(myCards, otherCards, raw.openBranches),
     otherGroups: stackGroups(otherCards, myCards, raw.openBranches),
+    myBranches: raw.openBranches
+      .filter((b) => myCards.some((c) => c.pr.repo === b.repo && c.pr.number === b.number))
+      .map((b) => `${b.repo}:${b.headRef}`),
     leaderboard: buildLeaderboard(reviewedPrs, me, now, cfg),
   }
 }

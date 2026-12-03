@@ -20,6 +20,8 @@ import { RatioGraph } from './components/RatioGraph'
 import { RatioSlider } from './components/RatioSlider'
 import { SettingsPanel } from './components/SettingsPanel'
 import { TokenGate } from './components/TokenGate'
+import { chatCards } from './copilot/chats'
+import { useCopilotChats } from './copilot/useCopilotChats'
 import { resetDetailCache } from './github/fetchDashboard'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
 import { applySettings, loadSettings, saveSettings, type Settings } from './settings'
@@ -79,6 +81,20 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
     saveCustomStatuses(next)
     setCustomStatuses(next)
   }
+  const copilot = useCopilotChats(settings.prefs.copilotChats)
+  // Wait for the PRs so chats that already have one don't flash up.
+  const chats = useMemo(
+    () =>
+      data && copilot.chats
+        ? chatCards(copilot.chats, {
+            repos: config.repos,
+            ticketPrefix: cfg.ticketPrefix,
+            myTickets: data.myGroups.flat().flatMap((c) => (!c.linked && c.ticket ? [c.ticket] : [])),
+            myBranches: data.myBranches,
+          })
+        : [],
+    [data, copilot.chats, cfg.ticketPrefix],
+  )
   const seen = [
     ...(data?.leaderboard.map((e) => e.login) ?? []),
     ...(data?.otherGroups.flat().filter((c) => !c.pr.authorIsBot).map((c) => c.pr.author) ?? []),
@@ -114,6 +130,8 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           custom={customCards.filter((c) => c.column === 'mine')}
           onAdd={() => setEditing({ column: 'mine' })}
           onEdit={(card) => setEditing({ column: card.column, card })}
+          chats={chats}
+          onConnectChats={copilot.needsConnect ? copilot.connect : undefined}
         />
         {!stacked && <div className={`divider ${atDot ? 'from-dot' : ''}`} style={{ left: `${split}%` }} />}
         <PrColumn
@@ -151,6 +169,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           settings={settings}
           seen={seen}
           me={data?.me}
+          chats={copilot}
           onClose={closeSettings}
           onSave={(s: Settings) => {
             saveSettings(s)

@@ -4,6 +4,7 @@ import { inactivity, workingDaysSince, workingWindowStart } from './dates'
 import { ratioHistory } from './history'
 import { buildLeaderboard } from './leaderboard'
 import { columnSplit, computeRatio, ratioHue, sliderPosition } from './ratio'
+import type { ChatCard } from '../copilot/chats'
 import type { CustomCard } from '../customCards'
 import { columnItems } from './columnItems'
 import { stackGroups, type Card } from './dashboard'
@@ -40,7 +41,8 @@ describe('columnItems', () => {
   const pr = (number: number, emphasis: Card['emphasis'], day: number, linked = false) =>
     ({ pr: { number, createdAt: `2026-12-0${day}T00:00:00Z` }, emphasis, linked }) as unknown as Card
   const custom = (id: string, status: CustomCard['status'], day: number) => ({ id, status, createdAt: `2026-12-0${day}T00:00:00Z` }) as CustomCard
-  const ids = (items: ReturnType<typeof columnItems>) => items.map((i) => (i.kind === 'custom' ? i.card.id : i.cards.map((c) => c.pr.number).join('+')))
+  const ids = (items: ReturnType<typeof columnItems>) =>
+    items.map((i) => (i.kind === 'custom' ? i.card.id : i.kind === 'chat' ? i.chat.id : i.cards.map((c) => c.pr.number).join('+')))
 
   it('mixes custom cards in by emphasis then oldest, sorting stacks by their best full card', () => {
     const groups = [[pr(1, 'action', 2)], [pr(2, 'dim', 3), pr(3, 'normal', 1), pr(9, 'action', 9, true)], [pr(4, 'dim', 2)]]
@@ -60,6 +62,19 @@ describe('columnItems', () => {
       custom('oldDim', 'waiting', 1),
     ]
     expect(ids(columnItems(groups, cards, true))).toEqual(['1', 'toAddress', 'newNormal', '2+3+9', '4', 'oldDim'])
+  })
+
+  it('mixes Copilot chats in by their status emphasis', () => {
+    const chat = (id: string, emphasis: Card['emphasis'], day: number) =>
+      ({ id, status: { label: id, colour: '#fff', emphasis }, createdAt: `2026-12-0${day}T00:00:00Z` }) as ChatCard
+    const groups = [[pr(1, 'action', 2)], [pr(2, 'normal', 2)]]
+    expect(ids(columnItems(groups, [], false, [chat('input', 'action', 3), chat('coding', 'normal', 1), chat('waiting', 'dim', 1)]))).toEqual([
+      '1',
+      'input',
+      'coding',
+      '2',
+      'waiting',
+    ])
   })
 })
 
