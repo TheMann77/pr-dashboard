@@ -21,7 +21,16 @@ export interface CustomCard {
 }
 
 const STORAGE_KEY = 'pr-dashboard.customCards.v1'
-const STATUS_KEY = 'pr-dashboard.customStatuses.v1'
+const STATUS_KEY = 'pr-dashboard.customStatuses.v2'
+const LEGACY_STATUS_KEY = 'pr-dashboard.customStatuses.v1'
+
+/** Offered until forgotten; colours and emphasis match their review equivalents. */
+export const DEFAULT_STATUSES: CustomStatus[] = [
+  { label: 'QA comments', colour: '#f472b6', emphasis: 'action' },
+  { label: 'Waiting on QA', colour: '#64748b', emphasis: 'dim' },
+  { label: 'QA requested', colour: '#38bdf8', emphasis: 'action' },
+  { label: "QA'd · no responses", colour: '#64748b', emphasis: 'dim' },
+]
 
 export const isBuiltinStatus = (s: CustomCard['status']): s is MyStatus | OtherStatus => typeof s === 'string'
 
@@ -48,17 +57,26 @@ const sameLabel = (a: CustomStatus, b: CustomStatus) => a.label.trim().toLowerCa
 export const upsertStatus = (list: CustomStatus[], s: CustomStatus): CustomStatus[] =>
   list.some((x) => sameLabel(x, s)) ? list.map((x) => (sameLabel(x, s) ? s : x)) : [...list, s]
 
-/** Saved custom statuses, plus any used by existing cards (cards made before statuses were saved separately). */
-export function loadCustomStatuses(cards: CustomCard[]): CustomStatus[] {
-  let saved: CustomStatus[] | null = null
+function readStatuses(key: string): CustomStatus[] | null {
   try {
-    const raw = JSON.parse(localStorage.getItem(STATUS_KEY) ?? 'null') as unknown
-    if (Array.isArray(raw)) saved = (raw as CustomStatus[]).filter((s) => s && typeof s.label === 'string')
+    const raw = JSON.parse(localStorage.getItem(key) ?? 'null') as unknown
+    return Array.isArray(raw) ? (raw as CustomStatus[]).filter((s) => s && typeof s.label === 'string') : null
   } catch {
-    // Fall back to the statuses used by cards.
+    return null
   }
+}
+
+const addMissing = (list: CustomStatus[], s: CustomStatus) => (list.some((x) => sameLabel(x, s)) ? list : [...list, s])
+
+/**
+ * Saved custom statuses. The first time, starts from the defaults plus the previously saved statuses, or the ones used
+ * by existing cards (cards made before statuses were saved separately).
+ */
+export function loadCustomStatuses(cards: CustomCard[]): CustomStatus[] {
+  const saved = readStatuses(STATUS_KEY)
   if (saved) return saved
-  return cards.reduce<CustomStatus[]>((list, c) => (isBuiltinStatus(c.status) || list.some((s) => sameLabel(s, c.status as CustomStatus)) ? list : [...list, c.status]), [])
+  const legacy = readStatuses(LEGACY_STATUS_KEY) ?? cards.flatMap((c) => (isBuiltinStatus(c.status) ? [] : [c.status]))
+  return [...DEFAULT_STATUSES, ...legacy].reduce(addMissing, [])
 }
 
 export function saveCustomStatuses(statuses: CustomStatus[]): void {

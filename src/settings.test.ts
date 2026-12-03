@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { config, defaultRules } from './config'
-import { loadCustomStatuses, saveCustomStatuses, upsertStatus, type CustomCard } from './customCards'
+import { DEFAULT_STATUSES, loadCustomStatuses, saveCustomStatuses, upsertStatus, type CustomCard } from './customCards'
 import { applySettings, defaultSettings, loadSettings, saveSettings, type Settings } from './settings'
 
 function stubStorage(initial: Record<string, string> = {}) {
@@ -71,11 +71,16 @@ describe('custom statuses', () => {
     ])
   })
 
-  it('seeds from existing cards until statuses have been saved, then keeps them after their cards are gone', () => {
+  it('seeds the defaults plus statuses from existing cards until statuses have been saved, then keeps exactly what was saved', () => {
     stubStorage()
     const cards = [{ status: pairing }, { status: 'ready' }, { status: { ...pairing } }] as CustomCard[]
-    expect(loadCustomStatuses(cards)).toEqual([pairing])
+    expect(loadCustomStatuses(cards)).toEqual([...DEFAULT_STATUSES, pairing])
     saveCustomStatuses([pairing, blocked])
     expect(loadCustomStatuses([])).toEqual([pairing, blocked])
+  })
+
+  it('merges the defaults into statuses saved before there were defaults', () => {
+    stubStorage({ 'pr-dashboard.customStatuses.v1': JSON.stringify([blocked, { ...DEFAULT_STATUSES[0], colour: '#000000' }]) })
+    expect(loadCustomStatuses([])).toEqual([...DEFAULT_STATUSES, blocked])
   })
 })
