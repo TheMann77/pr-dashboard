@@ -15,6 +15,8 @@ export interface Rules {
   ignoreResolved: boolean
   // Others' PRs: my reaction to a reply counts as answering it.
   reactionAnswersReply: boolean
+  // Both sides: reacting to the latest comment in a thread (or the PR conversation) covers earlier ones too.
+  latestReactionCovers: boolean
   // Both sides: my draft replies (in a review I haven't submitted) count as replying.
   draftReplies: boolean
   // Lone review comments (not a submitted review) count as reviewing.
@@ -34,6 +36,7 @@ export const defaultRules: Rules = {
   botThreads: true,
   ignoreResolved: true,
   reactionAnswersReply: true,
+  latestReactionCovers: true,
   draftReplies: false,
   commentsCountAsReview: false,
   reviewedByOthersDims: true,

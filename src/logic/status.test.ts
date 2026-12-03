@@ -156,6 +156,21 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(replied, ME, { ...defaultRules, draftReplies: true })).toBe('available')
   })
 
+  it('counts a reaction to the latest comment as covering earlier ones, unless the rule is off', () => {
+    const off = { ...defaultRules, latestReactionCovers: false }
+    const liked = [{ user: ME, createdAt: t(3) }]
+    const thread = (comments: ReturnType<typeof c>[]) => ({ isResolved: false, resolvedBy: null, comments })
+    const myThread = pr({ author: ME, threads: [thread([c('alice', t(1)), c('alice', t(2), liked)])] })
+    expect(myPrStatus(myThread, ME)).toBe('waiting')
+    expect(myPrStatus(myThread, ME, off)).toBe('toAddress')
+    const conversation = pr({ author: ME, comments: [c('alice', t(1)), c('bob', t(2), liked)] })
+    expect(myPrStatus(conversation, ME)).toBe('waiting')
+    expect(myPrStatus(conversation, ME, off)).toBe('toAddress')
+    const replies = pr({ threads: [thread([c(ME, t(1), [], t(1)), c('alice', t(2)), c('alice', t(3), liked)])] })
+    expect(otherPrStatus(replies, ME)).toBe('available')
+    expect(otherPrStatus(replies, ME, off)).toBe('responses')
+  })
+
   it('does not count my draft reply as addressing a comment on my PR, unless the rule is on', () => {
     const p = pr({ author: ME, threads: [{ isResolved: false, resolvedBy: null, comments: [c('alice', t(1)), { ...c(ME, t(2)), reviewId: 'R1' }] }] })
     expect(myPrStatus(p, ME)).toBe('toAddress')

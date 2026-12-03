@@ -41,6 +41,11 @@ const RULES: { group: string; items: { key: keyof Rules; label: string; hint: st
     group: 'Both',
     items: [
       { key: 'ignoreResolved', label: 'Ignore resolved threads', hint: 'Resolved conversations never need action.' },
+      {
+        key: 'latestReactionCovers',
+        label: 'Reacting to the latest covers earlier',
+        hint: 'Reacting to the most recent comment in a thread (or the PR conversation) also counts for the ones before it.',
+      },
       { key: 'draftReplies', label: 'Draft replies count', hint: 'A reply in a review I haven’t submitted yet counts as addressing or answering.' },
       {
         key: 'commentsCountAsReview',

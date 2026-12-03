@@ -49,9 +49,11 @@ export function hasUnaddressedComments(pr: PullRequest, me: string, rules: Rules
     if (rules.ignoreResolved && thread.isResolved) continue
     const comments = rules.draftReplies ? thread.comments : thread.comments.filter((c) => c.author !== me || !isDraft(c))
     const last = comments[comments.length - 1]
-    if (!last || last.author === me || addressed(last.reactions)) continue
+    if (!last || last.author === me) continue
     if (last.isBot && !rules.botThreads) continue
-    return true
+    // Everything since my last reply needs a reaction, unless reacting to the latest covers the rest.
+    const sinceMine = comments.slice(comments.map((c) => c.author).lastIndexOf(me) + 1)
+    if (rules.latestReactionCovers ? !addressed(last.reactions) : sinceMine.some((c) => !addressed(c.reactions))) return true
   }
 
   const myLatestTopLevel = Math.max(-Infinity, ...pr.comments.filter((c) => c.author === me).map((c) => toMs(c.createdAt)))
@@ -82,7 +84,12 @@ export function hasUnaddressedComments(pr: PullRequest, me: string, rules: Rules
       )
       .map((r) => ({ at: r.submittedAt as string, reactions: r.reactions })),
   ]
-  return topLevelFromOthers.some((c) => !addressed(c.reactions) && myLatestTopLevel < toMs(c.at))
+  // The PR conversation is one thread: reacting to a comment can cover everything before it.
+  const latestReacted = rules.latestReactionCovers
+    ? Math.max(-Infinity, ...topLevelFromOthers.filter((c) => addressed(c.reactions)).map((c) => toMs(c.at)))
+    : -Infinity
+  const seenAt = Math.max(myLatestTopLevel, latestReacted)
+  return topLevelFromOthers.some((c) => !addressed(c.reactions) && seenAt < toMs(c.at))
 }
 
 export function myPrStatus(pr: PullRequest, me: string, rules: Rules = defaultRules): MyStatus {
@@ -121,7 +128,10 @@ export function otherPrStatus(pr: PullRequest, me: string, rules: Rules = defaul
     if (!mine.some((c) => !isDraft(c))) return false
     const seenAt = Math.max(myLatestReview, ...mine.filter((c) => rules.draftReplies || !isDraft(c)).map(commentTime))
     const answered = (c: Comment) => rules.reactionAnswersReply && reactedBy(c.reactions, me)
-    return thread.comments.some((c) => c.author !== me && !c.isBot && commentTime(c) > seenAt && !answered(c))
+    const replies = thread.comments.filter((c) => c.author !== me && !c.isBot && commentTime(c) > seenAt)
+    if (replies.length === 0) return false
+    if (!rules.latestReactionCovers) return replies.some((c) => !answered(c))
+    return !answered(replies.reduce((a, b) => (commentTime(b) >= commentTime(a) ? b : a)))
   })
   if (hasUnansweredReply) return 'responses'
 
