@@ -235,7 +235,8 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 30px;
+  /* Tall enough that the ratio value above the dot never overlaps the summary text, wherever the dot is. */
+  margin-bottom: 40px;
 }
 .ratio-track {
   position: relative;
@@ -282,7 +283,7 @@ a {
 }
 .ratio-value {
   position: absolute;
-  bottom: 22px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 20px;
@@ -493,7 +494,6 @@ a {
   .ratio-head {
     flex-direction: column;
     gap: 4px;
-    margin-bottom: 36px;
   }
 }
 
