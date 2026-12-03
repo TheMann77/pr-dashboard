@@ -1,7 +1,17 @@
 import { useCallback, useMemo, useState } from 'react'
 import { config } from './config'
 import { CardEditor } from './components/CardEditor'
-import { isBuiltinStatus, loadCustomCards, saveCustomCards, type CardColumn, type CustomCard, type CustomStatus } from './customCards'
+import {
+  isBuiltinStatus,
+  loadCustomCards,
+  loadCustomStatuses,
+  saveCustomCards,
+  saveCustomStatuses,
+  upsertStatus,
+  type CardColumn,
+  type CustomCard,
+  type CustomStatus,
+} from './customCards'
 import { Header } from './components/Header'
 import { useDashboard, useNow } from './components/hooks'
 import { Leaderboard } from './components/Leaderboard'
@@ -58,9 +68,11 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
     setCustomCards(next)
     setEditing(null)
   }
-  const customStatuses = [
-    ...new Map(customCards.flatMap((c) => (isBuiltinStatus(c.status) ? [] : [[c.status.label, c.status] as [string, CustomStatus]]))).values(),
-  ]
+  const [customStatuses, setCustomStatuses] = useState(() => loadCustomStatuses(customCards))
+  const updateCustomStatuses = (next: CustomStatus[]) => {
+    saveCustomStatuses(next)
+    setCustomStatuses(next)
+  }
   const seen = [
     ...(data?.leaderboard.map((e) => e.login) ?? []),
     ...(data?.otherGroups.flat().filter((c) => !c.pr.authorIsBot).map((c) => c.pr.author) ?? []),
@@ -117,7 +129,11 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
             a.localeCompare(b, undefined, { sensitivity: 'base' }),
           )}
           customStatuses={customStatuses}
-          onSave={(card) => updateCustomCards(editing.card ? customCards.map((c) => (c.id === card.id ? card : c)) : [...customCards, card])}
+          onDeleteStatus={(label) => updateCustomStatuses(customStatuses.filter((s) => s.label !== label))}
+          onSave={(card) => {
+            if (!isBuiltinStatus(card.status)) updateCustomStatuses(upsertStatus(customStatuses, card.status))
+            updateCustomCards(editing.card ? customCards.map((c) => (c.id === card.id ? card : c)) : [...customCards, card])
+          }}
           onDelete={(id) => updateCustomCards(customCards.filter((c) => c.id !== id))}
           onClose={closeEditor}
         />

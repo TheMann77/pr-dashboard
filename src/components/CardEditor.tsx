@@ -19,10 +19,11 @@ interface Props {
   customStatuses: CustomStatus[]
   onSave: (card: CustomCard) => void
   onDelete: (id: string) => void
+  onDeleteStatus: (label: string) => void
   onClose: () => void
 }
 
-export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onClose }: Props) {
+export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onDeleteStatus, onClose }: Props) {
   const [column, setColumn] = useState<CardColumn>(card?.column ?? initialColumn)
   const [ticket, setTicket] = useState(card?.ticket ?? '')
   const [user, setUser] = useState(card?.user ?? '')
@@ -121,9 +122,14 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
               {OTHER_STATUSES.map(statusChip)}
               <span className="chip-break" />
               {saved.map((s) => (
-                <button key={s.label} type="button" className="chip pick" style={{ '--s': s.colour } as React.CSSProperties} onClick={() => setCustomStatus(s)}>
-                  {s.label}
-                </button>
+                <span key={s.label} className="saved-status" style={{ '--s': s.colour } as React.CSSProperties}>
+                  <button type="button" className="chip pick" onClick={() => setCustomStatus(s)}>
+                    {s.label}
+                  </button>
+                  <button type="button" className="forget" title={`Forget "${s.label}"`} aria-label={`Forget status ${s.label}`} onClick={() => onDeleteStatus(s.label)}>
+                    <X />
+                  </button>
+                </span>
               ))}
               <button
                 type="button"

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { config, defaultRules } from './config'
+import { loadCustomStatuses, saveCustomStatuses, upsertStatus, type CustomCard } from './customCards'
 import { applySettings, defaultSettings, loadSettings, saveSettings, type Settings } from './settings'
 
 function stubStorage(initial: Record<string, string> = {}) {
@@ -55,5 +56,26 @@ describe('settings', () => {
       rules: { ...defaultRules, assignedDims: false },
       ratioWindowWorkingDays: 10,
     })
+  })
+})
+
+describe('custom statuses', () => {
+  const pairing = { label: 'Pairing', colour: '#fb923c', emphasis: 'action' as const }
+  const blocked = { label: 'Blocked', colour: '#f87171', emphasis: 'normal' as const }
+
+  it('adds new statuses and updates ones with the same name', () => {
+    expect(upsertStatus([pairing], blocked)).toEqual([pairing, blocked])
+    expect(upsertStatus([pairing, blocked], { ...pairing, label: 'pairing ', colour: '#000000' })).toEqual([
+      { ...pairing, label: 'pairing ', colour: '#000000' },
+      blocked,
+    ])
+  })
+
+  it('seeds from existing cards until statuses have been saved, then keeps them after their cards are gone', () => {
+    stubStorage()
+    const cards = [{ status: pairing }, { status: 'ready' }, { status: { ...pairing } }] as CustomCard[]
+    expect(loadCustomStatuses(cards)).toEqual([pairing])
+    saveCustomStatuses([pairing, blocked])
+    expect(loadCustomStatuses([])).toEqual([pairing, blocked])
   })
 })

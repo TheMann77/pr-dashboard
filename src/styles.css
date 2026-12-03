@@ -1235,6 +1235,36 @@ a {
   opacity: 1;
   border-color: var(--s);
 }
+.saved-status {
+  position: relative;
+  display: inline-flex;
+}
+.saved-status .forget {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--muted);
+  cursor: pointer;
+}
+.saved-status:hover .forget {
+  display: grid;
+}
+.saved-status .forget:hover {
+  color: var(--red);
+  border-color: var(--red);
+}
+.saved-status .forget svg {
+  width: 10px;
+  height: 10px;
+}
 .chip.custom-pick:not(.on) {
   --s: var(--text-2) !important;
   border: 1px dashed var(--border);
