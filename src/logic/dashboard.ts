@@ -1,5 +1,5 @@
 import type { DashboardConfig } from '../config'
-import type { PullRequest, RawDashboard } from '../types'
+import type { OpenBranch, PullRequest, RawDashboard } from '../types'
 import { inactivity, toMs, workingWindowStart, type Inactivity } from './dates'
 import { ratioHistory, windowCounts } from './history'
 import { buildLeaderboard, type LeaderboardEntry } from './leaderboard'
@@ -14,6 +14,8 @@ export interface Card {
   status: MyStatus | OtherStatus
   emphasis: Emphasis
   inactivity: Inactivity
+  // A PR from the other column that this column's PR is stacked on, shown as a minimal card.
+  linked?: boolean
 }
 
 export interface Dashboard {
@@ -36,6 +38,20 @@ function sortCards(cards: Card[]): Card[] {
   return cards.sort(
     (a, b) => EMPHASIS_ORDER[a.emphasis] - EMPHASIS_ORDER[b.emphasis] || toMs(b.pr.createdAt) - toMs(a.pr.createdAt),
   )
+}
+
+/**
+ * Groups a column's cards into stacks. PRs from the other column that a card here is stacked on (directly or
+ * further down) are included as linked cards below it.
+ */
+export function stackGroups(own: Card[], other: Card[], branches: OpenBranch[]): Card[][] {
+  const linked = other.map((c) => ({ ...c, linked: true }))
+  return groupStacks([...sortCards(own), ...linked], branches)
+    .filter((g) => g.some((c) => !c.linked))
+    .map((g) => {
+      const top = g.findIndex((c) => !c.linked)
+      return g.filter((c, i) => !c.linked || i > top)
+    })
 }
 
 export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfig): Dashboard {
@@ -71,8 +87,8 @@ export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfi
     allTime: { raised: raw.allTime.raised, reviewed: reviewedPrs.filter((p) => p.myReviewTimes.length > 0).length },
     window: { start, ...window },
     ratioHistory: ratioHistory(raw.myRecentPrs, reviewedPrs, now, cfg.ratioWindowWorkingDays, cfg.ratioHistoryWorkingDays),
-    myGroups: groupStacks(sortCards(myCards), raw.openBranches),
-    otherGroups: groupStacks(sortCards(otherCards), raw.openBranches),
+    myGroups: stackGroups(myCards, otherCards, raw.openBranches),
+    otherGroups: stackGroups(otherCards, myCards, raw.openBranches),
     leaderboard: buildLeaderboard(reviewedPrs, me, now, cfg),
   }
 }

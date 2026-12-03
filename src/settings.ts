@@ -4,6 +4,8 @@ import { config, defaultRules, type Category, type DashboardConfig, type Rules }
 export interface Prefs {
   // Move the split between my PRs and others' PRs with the ratio; otherwise it stays in the middle.
   splitFollowsRatio: boolean
+  // Show the other column's PRs that a stack is built on as minimal cards.
+  linkedStacks: boolean
 }
 
 /** Numeric settings: the ratio window and colour thresholds. */
@@ -20,7 +22,7 @@ export interface Settings {
 
 const STORAGE_KEY = 'pr-dashboard.settings.v1'
 
-export const defaultPrefs = (): Prefs => ({ splitFollowsRatio: true })
+export const defaultPrefs = (): Prefs => ({ splitFollowsRatio: true, linkedStacks: true })
 
 export const defaultLimits = (): Limits => ({
   ratioWindowWorkingDays: config.ratioWindowWorkingDays,

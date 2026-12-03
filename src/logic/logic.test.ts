@@ -4,6 +4,7 @@ import { inactivity, workingDaysSince, workingWindowStart } from './dates'
 import { ratioHistory } from './history'
 import { buildLeaderboard } from './leaderboard'
 import { columnSplit, computeRatio, ratioHue, sliderPosition } from './ratio'
+import { stackGroups, type Card } from './dashboard'
 import { groupStacks } from './stacks'
 import { highestTicket, parseTitle } from './tickets'
 
@@ -30,6 +31,19 @@ describe('groupStacks', () => {
   it('puts branching stacks in one group, and ignores bases that are not PR branches', () => {
     const branches = [branch(1, 'main', 'a'), branch(2, 'a', 'b'), branch(3, 'a', 'c'), branch(4, 'release', 'd')]
     expect(numbers(groupStacks([item(2), item(3), item(1), item(4)], branches))).toEqual([[2, 3, 1], [4]])
+  })
+})
+
+describe('stackGroups', () => {
+  const branch = (number: number, baseRef: string, headRef: string) => ({ repo: 'o/r', number, baseRef, headRef })
+  const card = (number: number) => ({ pr: { repo: 'o/r', number, createdAt: `2026-11-${10 + number}T00:00:00Z` }, emphasis: 'normal' }) as unknown as Card
+  const shown = (groups: Card[][]) => groups.map((g) => g.map((c) => (c.linked ? `(${c.pr.number})` : c.pr.number)))
+
+  it('adds PRs from the other column that a card is stacked on, below it', () => {
+    // 1 <- 2 <- 3 <- 4, with 2 and 4 mine.
+    const branches = [branch(1, 'main', 'a'), branch(2, 'a', 'b'), branch(3, 'b', 'c'), branch(4, 'c', 'd'), branch(5, 'main', 'e')]
+    expect(shown(stackGroups([card(2), card(4)], [card(1), card(3), card(5)], branches))).toEqual([[4, '(3)', 2, '(1)']])
+    expect(shown(stackGroups([card(1), card(3), card(5)], [card(2), card(4)], branches))).toEqual([[5], [3, '(2)', 1]])
   })
 })
 

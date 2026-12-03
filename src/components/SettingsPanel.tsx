@@ -17,6 +17,11 @@ const PREFS: { key: keyof Prefs; label: string; hint: string }[] = [
     label: 'Split follows the ratio',
     hint: 'Move the divider between my PRs and others’ PRs to the slider’s dot. Off keeps it in the middle.',
   },
+  {
+    key: 'linkedStacks',
+    label: 'Show cross-stacked PRs',
+    hint: 'When a PR is stacked on one from the other column, show that PR as a slim card underneath it.',
+  },
 ]
 
 const RULES: { group: string; items: { key: keyof Rules; label: string; hint: string }[] }[] = [

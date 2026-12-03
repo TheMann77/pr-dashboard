@@ -458,6 +458,33 @@ a {
 .stack .card.action {
   padding-left: 7px;
 }
+.stack-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.stack-cell > .card:first-child {
+  flex: 1;
+}
+/* A PR from the other column that this stack is built on: one slim line. */
+.card.linked {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--bg-raised) 60%, transparent);
+}
+.card.linked .ticket,
+.card.linked .author {
+  font-size: 11px;
+}
+.card.linked .chip {
+  font-size: 10px;
+  padding: 1px 7px;
+}
 
 .status-draft {
   --s: #6b7280;

@@ -5,8 +5,21 @@ import { STATUS_LABEL } from '../logic/status'
 
 const repoShort = (repo: string) => repo.split('/')[1].replace(/^prsdb-/, '')
 
-export function PrColumn({ title, groups, now, showAuthor }: { title: string; groups: Card[][]; now: Date; showAuthor?: boolean }) {
-  const cards = groups.flat()
+export function PrColumn({
+  title,
+  groups,
+  now,
+  showAuthor,
+  showLinked,
+}: {
+  title: string
+  groups: Card[][]
+  now: Date
+  showAuthor?: boolean
+  showLinked: boolean
+}) {
+  const visible = groups.map((g) => (showLinked ? g : g.filter((c) => !c.linked)))
+  const cards = visible.flat().filter((c) => !c.linked)
   const actionCount = cards.filter((c) => c.emphasis === 'action').length
   const cardKey = (c: Card) => `${c.pr.repo}#${c.pr.number}`
   return (
@@ -18,20 +31,58 @@ export function PrColumn({ title, groups, now, showAuthor }: { title: string; gr
       </div>
       <div className="card-grid">
         {cards.length === 0 && <div className="empty">Nothing here 🎉</div>}
-        {groups.map((g) =>
+        {visible.map((g) =>
           g.length === 1 ? (
             <PrCard key={cardKey(g[0])} card={g[0]} now={now} showAuthor={showAuthor} />
           ) : (
-            // Tip of the stack at the top, the PR nearest main at the bottom. Spans one grid row per PR.
-            <div key={cardKey(g[0])} className="stack" style={{ gridRow: `span ${g.length}` }} title={`Stack of ${g.length} PRs`}>
-              {g.map((c) => (
-                <PrCard key={cardKey(c)} card={c} now={now} showAuthor={showAuthor} />
-              ))}
+            // Tip of the stack at the top, the PR nearest main at the bottom. Spans one grid row per full card:
+            // linked cards share a row with the card above them.
+            <div
+              key={cardKey(g[0])}
+              className="stack"
+              style={{ gridRow: `span ${g.filter((c) => !c.linked).length}` }}
+              title={`Stack of ${g.length} PRs`}
+            >
+              {segments(g).map(([head, ...linked]) =>
+                linked.length === 0 ? (
+                  <PrCard key={cardKey(head)} card={head} now={now} showAuthor={showAuthor} />
+                ) : (
+                  <div key={cardKey(head)} className="stack-cell">
+                    <PrCard card={head} now={now} showAuthor={showAuthor} />
+                    {linked.map((c) => (
+                      <LinkedCard key={cardKey(c)} card={c} author={showAuthor ? 'Me' : c.pr.author} />
+                    ))}
+                  </div>
+                ),
+              )}
             </div>
           ),
         )}
       </div>
     </section>
+  )
+}
+
+// Splits a stack into full cards, each followed by the linked cards below it.
+function segments(g: Card[]): Card[][] {
+  const out: Card[][] = []
+  for (const c of g) {
+    if (c.linked && out.length > 0) out[out.length - 1].push(c)
+    else out.push([c])
+  }
+  return out
+}
+
+/** A minimal card for a PR from the other column that this stack is built on. */
+function LinkedCard({ card, author }: { card: Card; author: string }) {
+  const { pr } = card
+  return (
+    <a className={`card linked status-${card.status}`} href={pr.url} target="_blank" rel="noreferrer" title={`Stacked on: ${card.title}`}>
+      <span className="ticket mono">{card.ticket ?? `#${pr.number}`}</span>
+      <span className="chip">{STATUS_LABEL[card.status]}</span>
+      <span className="spacer" />
+      <span className="author">{author}</span>
+    </a>
   )
 }
 
