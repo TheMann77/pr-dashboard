@@ -93,6 +93,8 @@ export function myPrStatus(pr: PullRequest, me: string, rules: Rules = defaultRu
 }
 
 const commentTime = (c: Comment) => toMs(c.reviewSubmittedAt ?? c.createdAt)
+// Part of a review I haven't submitted yet, so only I can see it.
+const isDraft = (c: Comment) => !!c.reviewId && !c.reviewSubmittedAt
 
 /**
  * Approvals, change requests and comment reviews with summary text. GitHub records single inline comments and
@@ -114,7 +116,8 @@ export function otherPrStatus(pr: PullRequest, me: string, rules: Rules = defaul
   const hasUnansweredReply = pr.threads.some((thread) => {
     if (rules.ignoreResolved && thread.isResolved) return false
     const mine = thread.comments.filter((c) => c.author === me)
-    if (mine.length === 0) return false
+    // Nobody can reply to draft comments, but a draft reply in a thread I've already commented in means I've seen it.
+    if (!mine.some((c) => !isDraft(c))) return false
     const seenAt = Math.max(myLatestReview, ...mine.map(commentTime))
     const answered = (c: Comment) => rules.reactionAnswersReply && reactedBy(c.reactions, me)
     return thread.comments.some((c) => c.author !== me && !c.isBot && commentTime(c) > seenAt && !answered(c))

@@ -144,6 +144,17 @@ describe('otherPrStatus', () => {
     expect(otherPrStatus(pr({ assignees: ['bob'], reviews: [review('bob', 'APPROVED', t(1))] }), ME)).toBe('reviewed')
   })
 
+  it('ignores replies to my draft (pending review) comments', () => {
+    const draft = (at: string) => ({ ...c(ME, at), reviewId: 'R1' })
+    const pending = review(ME, 'PENDING', t(1))
+    const thread = (comments: ReturnType<typeof c>[]) => ({ isResolved: false, resolvedBy: null, comments })
+    expect(otherPrStatus(pr({ reviews: [pending], threads: [thread([draft(t(1)), c('alice', t(2))])] }), ME)).toBe('available')
+    // A draft reply in a thread I've already published in still means I've seen the response.
+    const published = { ...c(ME, t(1), [], t(1)), reviewId: 'R0' }
+    expect(otherPrStatus(pr({ threads: [thread([published, c('alice', t(2)), draft(t(3))])] }), ME)).toBe('available')
+    expect(otherPrStatus(pr({ threads: [thread([published, c('alice', t(2))])] }), ME)).toBe('responses')
+  })
+
   it('is reviewing when I am assigned and have not reviewed yet', () => {
     expect(otherPrStatus(pr({ assignees: ['alice', ME] }), ME)).toBe('reviewing')
     expect(otherPrStatus(pr({ assignees: ['bob', ME] }), ME)).toBe('reviewing')

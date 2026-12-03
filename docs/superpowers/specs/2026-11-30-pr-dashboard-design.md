@@ -49,7 +49,7 @@ Ignored users (e.g. `yiddisherkop`) are ignored everywhere. Bot (e.g. Copilot) i
 - **In review** (dimmed) – would be available, but assigned to someone other than the author. Assignees come from the summary query.
 - **Reviewed** (dimmed) – no submitted review by me, but someone else has reviewed it.
 - Precedence: Responses, then Review requested, then Reviewed, Reviewing, In review and Available. Reviewed and In review can each be turned off in Rules.
-- **Responses to my review** (action) – checked first. A reply by someone else (not a bot) in an unresolved thread I commented in, which I haven't reacted to, posted after both my latest comment in that thread and my latest review. This applies even if I only left comments without submitting a review.
+- **Responses to my review** (action) – checked first. A reply by someone else (not a bot) in an unresolved thread I commented in, which I haven't reacted to, posted after both my latest comment in that thread and my latest review. This applies even if I only left comments without submitting a review. Draft comments in my pending review don't count until I submit it, since nobody else can see them. A draft reply in a thread where I've already published a comment does count as having seen the response.
   - Reactions to my comments, top-level comments, new commits and resolved threads do not count. My reaction to a reply counts as answering it (rule-controlled).
 - **Reviewed, awaiting response** (dimmed) – otherwise.
 
