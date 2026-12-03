@@ -110,6 +110,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           groups={data?.myGroups ?? []}
           now={now}
           showLinked={settings.prefs.linkedStacks}
+          newestFirst={settings.prefs.newestFirst}
           custom={customCards.filter((c) => c.column === 'mine')}
           onAdd={() => setEditing({ column: 'mine' })}
           onEdit={(card) => setEditing({ column: card.column, card })}
@@ -121,6 +122,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           now={now}
           showAuthor
           showLinked={settings.prefs.linkedStacks}
+          newestFirst={settings.prefs.newestFirst}
           custom={customCards.filter((c) => c.column === 'others')}
           onAdd={() => setEditing({ column: 'others' })}
           onEdit={(card) => setEditing({ column: card.column, card })}

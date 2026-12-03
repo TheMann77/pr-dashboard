@@ -5,13 +5,14 @@ import { toMs } from './dates'
 export type ColumnItem = { kind: 'prs'; cards: Card[] } | { kind: 'custom'; card: CustomCard }
 
 type Key = [number, number]
-const better = (a: Key, b: Key) => a[0] - b[0] || b[1] - a[1]
 
 /**
- * Mixes custom cards in with a column's PR groups using the usual order: action → normal → dimmed, then newest.
- * A PR stack sorts by its best full card, and groups keep their relative order.
+ * Mixes custom cards in with a column's PR groups using the usual order: action → normal → dimmed, then by when
+ * they were raised (oldest first unless newestFirst). A PR stack sorts by its best full card, and groups keep their
+ * relative order.
  */
-export function columnItems(groups: Card[][], custom: CustomCard[]): ColumnItem[] {
+export function columnItems(groups: Card[][], custom: CustomCard[], newestFirst = false): ColumnItem[] {
+  const better = (a: Key, b: Key) => a[0] - b[0] || (newestFirst ? b[1] - a[1] : a[1] - b[1])
   const keyed: { item: ColumnItem; key: Key }[] = [
     ...groups.map((cards) => ({
       item: { kind: 'prs' as const, cards },

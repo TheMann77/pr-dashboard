@@ -42,14 +42,24 @@ describe('columnItems', () => {
   const custom = (id: string, status: CustomCard['status'], day: number) => ({ id, status, createdAt: `2026-12-0${day}T00:00:00Z` }) as CustomCard
   const ids = (items: ReturnType<typeof columnItems>) => items.map((i) => (i.kind === 'custom' ? i.card.id : i.cards.map((c) => c.pr.number).join('+')))
 
-  it('mixes custom cards in by emphasis then newest, sorting stacks by their best full card', () => {
+  it('mixes custom cards in by emphasis then oldest, sorting stacks by their best full card', () => {
     const groups = [[pr(1, 'action', 2)], [pr(2, 'dim', 3), pr(3, 'normal', 1), pr(9, 'action', 9, true)], [pr(4, 'dim', 2)]]
     const cards = [
       custom('toAddress', 'toAddress', 1),
       custom('newNormal', { label: 'Blocked', colour: '#f87171', emphasis: 'normal' }, 5),
       custom('oldDim', 'waiting', 1),
     ]
-    expect(ids(columnItems(groups, cards))).toEqual(['1', 'toAddress', 'newNormal', '2+3+9', '4', 'oldDim'])
+    expect(ids(columnItems(groups, cards))).toEqual(['toAddress', '1', '2+3+9', 'newNormal', 'oldDim', '4'])
+  })
+
+  it('can list the newest first instead', () => {
+    const groups = [[pr(1, 'action', 2)], [pr(2, 'dim', 3), pr(3, 'normal', 1), pr(9, 'action', 9, true)], [pr(4, 'dim', 2)]]
+    const cards = [
+      custom('toAddress', 'toAddress', 1),
+      custom('newNormal', { label: 'Blocked', colour: '#f87171', emphasis: 'normal' }, 5),
+      custom('oldDim', 'waiting', 1),
+    ]
+    expect(ids(columnItems(groups, cards, true))).toEqual(['1', 'toAddress', 'newNormal', '2+3+9', '4', 'oldDim'])
   })
 })
 

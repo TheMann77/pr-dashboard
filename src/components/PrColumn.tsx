@@ -14,6 +14,7 @@ export function PrColumn({
   now,
   showAuthor,
   showLinked,
+  newestFirst,
   custom,
   onAdd,
   onEdit,
@@ -23,6 +24,7 @@ export function PrColumn({
   now: Date
   showAuthor?: boolean
   showLinked: boolean
+  newestFirst: boolean
   custom: CustomCard[]
   onAdd: () => void
   onEdit: (card: CustomCard) => void
@@ -45,7 +47,7 @@ export function PrColumn({
       </div>
       <div className="card-grid">
         {count === 0 && <div className="empty">Nothing here 🎉</div>}
-        {columnItems(visible, custom).map((item) => {
+        {columnItems(visible, custom, newestFirst).map((item) => {
           if (item.kind === 'custom') return <CustomCardView key={item.card.id} card={item.card} now={now} onEdit={onEdit} />
           const g = item.cards
           return g.length === 1 ? (

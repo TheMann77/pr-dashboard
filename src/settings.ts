@@ -6,6 +6,8 @@ export interface Prefs {
   splitFollowsRatio: boolean
   // Show the other column's PRs that a stack is built on as minimal cards.
   linkedStacks: boolean
+  // Within each emphasis band, list the most recently raised PRs first; otherwise the oldest first.
+  newestFirst: boolean
 }
 
 /** Numeric settings: the ratio window and colour thresholds. */
@@ -22,7 +24,7 @@ export interface Settings {
 
 const STORAGE_KEY = 'pr-dashboard.settings.v1'
 
-export const defaultPrefs = (): Prefs => ({ splitFollowsRatio: true, linkedStacks: true })
+export const defaultPrefs = (): Prefs => ({ splitFollowsRatio: true, linkedStacks: true, newestFirst: false })
 
 export const defaultLimits = (): Limits => ({
   ratioWindowWorkingDays: config.ratioWindowWorkingDays,

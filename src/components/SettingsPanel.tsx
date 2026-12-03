@@ -22,6 +22,11 @@ const PREFS: { key: keyof Prefs; label: string; hint: string }[] = [
     label: 'Show cross-stacked PRs',
     hint: 'When a PR is stacked on one from the other column, show that PR as a slim card underneath it.',
   },
+  {
+    key: 'newestFirst',
+    label: 'Newest first',
+    hint: 'Within each priority, list the most recently raised PRs and cards first. Off lists the oldest first.',
+  },
 ]
 
 const RULES: { group: string; items: { key: keyof Rules; label: string; hint: string }[] }[] = [
