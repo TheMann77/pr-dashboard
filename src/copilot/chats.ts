@@ -61,7 +61,8 @@ const ASK_TOOLS = new Set(['ask_user'])
 
 /**
  * Whether a session's event log (or the tail of it) ends waiting on me: a question or a permission prompt that hasn't
- * been answered. A shutdown, resume or abort clears anything outstanding.
+ * been answered. A question left open when the app closed still needs answering; a new message or stopping the chat
+ * moves on from it.
  */
 export function awaitingInput(log: string): boolean {
   const open = new Set<string>()
@@ -87,8 +88,7 @@ export function awaitingInput(log: string): boolean {
       case 'permission.completed':
         open.delete(`perm:${d.requestId}`)
         break
-      case 'session.shutdown':
-      case 'session.resume':
+      case 'user.message':
       case 'abort':
         open.clear()
     }

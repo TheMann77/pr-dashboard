@@ -67,8 +67,13 @@ describe('awaitingInput', () => {
     expect(awaitingInput(log({ type: 'tool.execution_start', data: { toolName: 'powershell', toolCallId: 'x' } }))).toBe(false)
   })
 
-  it('forgets questions left open when the session stopped', () => {
-    expect(awaitingInput(log(ask('a'), { type: 'session.shutdown' }))).toBe(false)
+  it('still waits on a question left open when the app closed', () => {
+    expect(awaitingInput(log(ask('a'), { type: 'session.resume' }, { type: 'session.shutdown' }))).toBe(true)
+  })
+
+  it('moves on from a question after a new message or stopping', () => {
+    expect(awaitingInput(log(ask('a'), { type: 'user.message' }))).toBe(false)
+    expect(awaitingInput(log(ask('a'), { type: 'abort' }))).toBe(false)
     expect(awaitingInput(log(ask('a'), { type: 'abort' }, ask('b')))).toBe(true)
   })
 
