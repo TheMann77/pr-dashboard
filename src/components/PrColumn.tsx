@@ -1,4 +1,4 @@
-import { Bot, CornerLeftDown, ExternalLink, Plus } from 'lucide-react'
+import { Bot, CornerLeftDown, ExternalLink, Plus, Settings } from 'lucide-react'
 import { config } from '../config'
 import type { ChatCard } from '../copilot/chats'
 import { isBuiltinStatus, statusEmphasis, statusLabel, type CustomCard } from '../customCards'
@@ -19,6 +19,7 @@ export function PrColumn({
   custom,
   onAdd,
   onEdit,
+  onSettings,
   chats = [],
   onConnectChats,
 }: {
@@ -31,6 +32,7 @@ export function PrColumn({
   custom: CustomCard[]
   onAdd: () => void
   onEdit: (card: CustomCard) => void
+  onSettings: () => void
   chats?: ChatCard[]
   onConnectChats?: () => void
 }) {
@@ -53,6 +55,7 @@ export function PrColumn({
     <section className="column">
       <div className="column-head">
         <span className="section-label">{title}</span>
+        <SectionSettings onClick={onSettings} title={`${title} rules`} />
         <span className="count">{count}</span>
         {actionCount > 0 && <span className="count action">{actionCount} need action</span>}
         {onConnectChats && (
@@ -220,5 +223,13 @@ function PrCard({ card, now, showAuthor, on }: { card: Card; now: Date; showAuth
         </span>
       </div>
     </a>
+  )
+}
+
+export function SectionSettings({ onClick, title, small }: { onClick: () => void; title: string; small?: boolean }) {
+  return (
+    <button className={`section-cog ${small ? 'small' : ''}`} onClick={onClick} title={`Settings: ${title}`} aria-label={`Settings: ${title}`}>
+      <Settings />
+    </button>
   )
 }

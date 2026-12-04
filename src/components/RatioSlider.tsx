@@ -1,4 +1,5 @@
 import { formatRatio, ratioAtPosition, ratioColour, ratioHue, sliderPosition } from '../logic/ratio'
+import { SectionSettings } from './PrColumn'
 
 // Built from ratioHue so the track matches the dot, the number and the graph exactly.
 const TRACK_BACKGROUND = `linear-gradient(90deg, ${Array.from({ length: 21 }, (_, i) => {
@@ -11,6 +12,7 @@ interface Props {
   reviewed: number
   raised: number
   days: number
+  onSettings: () => void
 }
 
 const TICKS = [
@@ -21,7 +23,7 @@ const TICKS = [
   { at: 1, label: '4' },
 ]
 
-export function RatioSlider({ ratio, reviewed, raised, days }: Props) {
+export function RatioSlider({ ratio, reviewed, raised, days, onSettings }: Props) {
   const pos = sliderPosition(ratio) * 100
   const colour = ratioColour(ratio)
 
@@ -29,8 +31,9 @@ export function RatioSlider({ ratio, reviewed, raised, days }: Props) {
     <section className="ratio" style={{ '--c': colour } as React.CSSProperties}>
       <div className="ratio-head">
         <span className="section-label">Review ratio</span>
-        <span className="muted small">
-          {reviewed} reviewed · {raised} raised · last {days} working days
+        <span className="muted small ratio-summary">
+          {raised} raised · {reviewed} reviewed · last {days} working days
+          <SectionSettings onClick={onSettings} title="ratio window" small />
         </span>
       </div>
       <div className="ratio-track" style={{ background: TRACK_BACKGROUND }}>

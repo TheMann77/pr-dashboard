@@ -18,7 +18,7 @@ import { Leaderboard } from './components/Leaderboard'
 import { PrColumn } from './components/PrColumn'
 import { RatioGraph } from './components/RatioGraph'
 import { RatioSlider } from './components/RatioSlider'
-import { SettingsPanel } from './components/SettingsPanel'
+import { SettingsPanel, type SettingsTarget } from './components/SettingsPanel'
 import { TokenGate } from './components/TokenGate'
 import { chatCards } from './copilot/chats'
 import { useCopilotChats } from './copilot/useCopilotChats'
@@ -56,7 +56,7 @@ export default function App() {
 
 function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => void }) {
   const [settings, setSettings] = useState(loadSettings)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState<SettingsTarget | null>(null)
   const cfg = useMemo(() => applySettings(config, settings), [settings])
   const { data, error, loading, updatedAt, pausedUntil, refresh } = useDashboard(token, onSignOut, cfg)
   const now = useNow()
@@ -67,7 +67,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
   // Stacking doesn't change the width, so this can't flip back and forth.
   const [columnsRef, columnsWidth] = useWidth<HTMLElement>()
   const stacked = columnsWidth > 0 && (Math.min(split, 100 - split) / 100) * columnsWidth - 14 < CARD_MIN_WIDTH
-  const closeSettings = useCallback(() => setSettingsOpen(false), [])
+  const closeSettings = useCallback(() => setSettingsOpen(null), [])
   const [customCards, setCustomCards] = useState(loadCustomCards)
   const [editing, setEditing] = useState<{ column: CardColumn; card?: CustomCard } | null>(null)
   const closeEditor = useCallback(() => setEditing(null), [])
@@ -109,7 +109,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         error={error}
         pausedUntil={pausedUntil}
         onRefresh={refresh}
-        onSettings={() => setSettingsOpen(true)}
+        onSettings={() => setSettingsOpen({ tab: 'rules' })}
         onSignOut={onSignOut}
       />
       <RatioSlider
@@ -117,6 +117,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         reviewed={data?.window.reviewed ?? 0}
         raised={data?.window.raised ?? 0}
         days={cfg.ratioWindowWorkingDays}
+        onSettings={() => setSettingsOpen({ tab: 'timings', section: 'ratioWindow' })}
       />
       <main ref={columnsRef} className="columns" style={stacked ? undefined : { gridTemplateColumns: `${split}% ${100 - split}%` }}>
         <RatioGraph history={data?.ratioHistory ?? []} />
@@ -129,6 +130,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           custom={customCards.filter((c) => c.column === 'mine')}
           onAdd={() => setEditing({ column: 'mine' })}
           onEdit={(card) => setEditing({ column: card.column, card })}
+          onSettings={() => setSettingsOpen({ tab: 'rules', section: 'mine' })}
           chats={chats}
           onConnectChats={copilot.needsConnect ? copilot.connect : undefined}
         />
@@ -143,9 +145,10 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           custom={customCards.filter((c) => c.column === 'others')}
           onAdd={() => setEditing({ column: 'others' })}
           onEdit={(card) => setEditing({ column: card.column, card })}
+          onSettings={() => setSettingsOpen({ tab: 'rules', section: 'others' })}
         />
       </main>
-      <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} />
+      <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} onSettings={() => setSettingsOpen({ tab: 'people' })} />
       {editing && (
         <CardEditor
           card={editing.card}
@@ -169,11 +172,12 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           seen={seen}
           me={data?.me}
           chats={copilot}
+          target={settingsOpen}
           onClose={closeSettings}
           onSave={(s: Settings) => {
             saveSettings(s)
             setSettings(s)
-            setSettingsOpen(false)
+            setSettingsOpen(null)
           }}
         />
       )}

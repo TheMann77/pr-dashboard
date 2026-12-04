@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { defaultRules, type Category, type Rules } from '../config'
 import { defaultLimits, defaultPrefs, defaultSettings, type Prefs, type Settings } from '../settings'
 
 type Choice = Category | 'ignore'
-type Tab = 'people' | 'rules' | 'timings' | 'display'
+type Tab = 'rules' | 'display' | 'timings' | 'people'
 const TABS: { value: Tab; label: string }[] = [
-  { value: 'people', label: 'People' },
   { value: 'rules', label: 'Rules' },
-  { value: 'timings', label: 'Timings' },
   { value: 'display', label: 'Display' },
+  { value: 'timings', label: 'Timings' },
+  { value: 'people', label: 'People' },
 ]
+type RuleSection = 'mine' | 'others' | 'both'
+/** Where to open settings: a tab, and optionally a section or setting on it to scroll to and highlight. */
+export type SettingsTarget = { tab: Tab; section?: RuleSection | 'ratioWindow' }
 
 const PREFS: { key: Exclude<keyof Prefs, 'copilotChats'>; label: string; hint: string }[] = [
   {
@@ -29,8 +32,9 @@ const PREFS: { key: Exclude<keyof Prefs, 'copilotChats'>; label: string; hint: s
   },
 ]
 
-const RULES: { group: string; items: { key: keyof Rules; label: string; hint: string }[] }[] = [
+const RULES: { id: RuleSection; group: string; items: { key: keyof Rules; label: string; hint: string }[] }[] = [
   {
+    id: 'mine',
     group: 'My PRs',
     items: [
       { key: 'reactionAddresses', label: 'Reactions address comments', hint: 'Reacting to a comment (e.g. 👍) counts as dealing with it.' },
@@ -38,6 +42,7 @@ const RULES: { group: string; items: { key: keyof Rules; label: string; hint: st
     ],
   },
   {
+    id: 'others',
     group: 'Others’ PRs',
     items: [
       { key: 'reviewRequested', label: 'Review requests need action', hint: 'Show Review requested when someone asks for my review.' },
@@ -50,6 +55,7 @@ const RULES: { group: string; items: { key: keyof Rules; label: string; hint: st
     ],
   },
   {
+    id: 'both',
     group: 'Both',
     items: [
       { key: 'ignoreResolved', label: 'Ignore resolved threads', hint: 'Resolved conversations never need action.' },
@@ -117,9 +123,9 @@ function DaysInput({ value, onChange, caption }: { value: number; onChange: (v: 
   )
 }
 
-function Row({ label, hint, children }: { label: string; hint: string; children: React.ReactNode }) {
+function Row({ label, hint, focus, children }: { label: string; hint: string; focus?: boolean; children: React.ReactNode }) {
   return (
-    <div className="pref">
+    <div className={`pref ${focus ? 'focus' : ''}`}>
       <span className="pref-text">
         <span className="pref-label">{label}</span>
         <span className="pref-hint">{hint}</span>
@@ -143,6 +149,7 @@ interface Props {
   seen: string[]
   me?: string
   chats: { supported: boolean; folderName: string | null; error: string | null; choose: () => void }
+  target?: SettingsTarget
   onSave: (s: Settings) => void
   onClose: () => void
 }
@@ -163,8 +170,12 @@ function fromRows(rows: Map<string, Choice>): Pick<Settings, 'people' | 'ignored
   return { people, ignoredUsers }
 }
 
-export function SettingsPanel({ settings, seen, me, chats, onSave, onClose }: Props) {
-  const [tab, setTab] = useState<Tab>('people')
+export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClose }: Props) {
+  const [tab, setTab] = useState<Tab>(target?.tab ?? 'rules')
+  const modalRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    modalRef.current?.querySelector('.focus')?.scrollIntoView({ block: 'start' })
+  }, [])
   const [rows, setRows] = useState(() => toRows(settings))
   const [prefs, setPrefs] = useState(settings.prefs)
   const [rules, setRules] = useState(settings.rules)
@@ -196,7 +207,7 @@ export function SettingsPanel({ settings, seen, me, chats, onSave, onClose }: Pr
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-label="Settings">
+      <div className="modal" role="dialog" aria-label="Settings" ref={modalRef}>
         <div className="modal-head">
           <div className="tabs" role="tablist">
             {TABS.map((t) => (
@@ -242,7 +253,7 @@ export function SettingsPanel({ settings, seen, me, chats, onSave, onClose }: Pr
         {tab === 'rules' && (
           <div className="pref-list">
             {RULES.map((g) => (
-              <section className="pref-group" key={g.group}>
+              <section className={`pref-group ${target?.section === g.id ? 'focus' : ''}`} key={g.id}>
                 <h3>{g.group}</h3>
                 {g.items.map((r) => (
                   <Toggle key={r.key} label={r.label} hint={r.hint} checked={rules[r.key]} onChange={(v) => setRules({ ...rules, [r.key]: v })} />
@@ -255,7 +266,7 @@ export function SettingsPanel({ settings, seen, me, chats, onSave, onClose }: Pr
         {tab === 'timings' && (
           <div className="pref-list">
             <p className="modal-hint">All in working days.</p>
-            <Row label="Ratio window" hint="How far back the review ratio counts.">
+            <Row label="Ratio window" hint="How far back the review ratio counts." focus={target?.section === 'ratioWindow'}>
               <DaysInput value={limits.ratioWindowWorkingDays} onChange={(v) => setLimits({ ...limits, ratioWindowWorkingDays: v })} />
             </Row>
             <Row label="Card age" hint="Days since a PR’s last activity at which its age turns amber, then red.">

@@ -435,6 +435,50 @@ a {
   width: 13px;
   height: 13px;
 }
+.section-cog {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin-left: -4px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.15s, color 0.15s, background 0.15s;
+}
+.section-cog:hover,
+.section-cog:focus-visible {
+  opacity: 1;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+.section-cog svg {
+  width: 12px;
+  height: 12px;
+}
+.section-cog.small {
+  width: 14px;
+  height: 14px;
+  margin-left: 0;
+}
+.section-cog.small svg {
+  width: 10px;
+  height: 10px;
+}
+.ratio-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lb-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .card-grid {
   flex: 1;
   min-height: 0;
@@ -1027,6 +1071,16 @@ a {
 .pref-group + .pref-group,
 .pref + .pref-group {
   margin-top: 8px;
+}
+.pref-group.focus h3,
+.pref.focus .pref-label {
+  animation: section-focus 1.6s ease-out;
+}
+@keyframes section-focus {
+  0%,
+  40% {
+    color: var(--text);
+  }
 }
 .pref-group h3 {
   margin: 0 0 2px;

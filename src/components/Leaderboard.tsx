@@ -1,5 +1,6 @@
 import type { Category } from '../config'
 import type { LeaderboardEntry } from '../logic/leaderboard'
+import { SectionSettings } from './PrColumn'
 
 const CATEGORY_LABEL: Record<Category, string> = { team: 'team', dev: 'dev', nonDev: 'lead' }
 
@@ -8,10 +9,13 @@ const openPrsUrl = (login: string, repos: string[]) =>
     `is:pr is:open author:${login} ${repos.map((r) => `repo:${r}`).join(' ')}`,
   )}`
 
-export function Leaderboard({ entries, repos }: { entries: LeaderboardEntry[]; repos: string[] }) {
+export function Leaderboard({ entries, repos, onSettings }: { entries: LeaderboardEntry[]; repos: string[]; onSettings: () => void }) {
   return (
     <footer className="leaderboard">
-      <div className="section-label">Days since you reviewed</div>
+      <div className="lb-head">
+        <span className="section-label">Days since you reviewed</span>
+        <SectionSettings onClick={onSettings} title="people" />
+      </div>
       <div className="lb-row">
         {entries.map((e) => (
           <a
