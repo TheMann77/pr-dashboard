@@ -173,6 +173,7 @@ function ChatCardView({ chat, now, on }: { chat: ChatCard; now: Date; on: string
     <div className={`card chat ${chat.status.emphasis}`} style={{ '--s': chat.status.colour } as React.CSSProperties} title={`Copilot chat · ${chat.branch}`}>
       <div className="card-top">
         <span className="ticket mono">{chat.ticket}</span>
+        {chat.repo.toLowerCase() !== config.repos[0].toLowerCase() && <span className="repo-tag">{repoShort(chat.repo)}</span>}
         <StackOn on={on} />
         <span className="spacer" />
         <Bot className="chat-icon" aria-label="Copilot chat" />
