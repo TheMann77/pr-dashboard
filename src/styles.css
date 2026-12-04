@@ -851,14 +851,14 @@ a {
 .lb-row {
   margin-top: 8px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 6px;
 }
 .lb-item {
   --h: var(--green);
   position: relative;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 5px 8px 6px;
+  border-radius: 8px;
   background: var(--bg-raised);
   border: 1px solid var(--border);
   overflow: hidden;
@@ -887,15 +887,15 @@ a {
   --h: var(--red);
 }
 .lb-days {
-  font-size: 24px;
+  font-size: 19px;
   font-weight: 700;
   line-height: 1;
   color: var(--h);
   font-variant-numeric: tabular-nums;
 }
 .lb-name {
-  margin-top: 4px;
-  font-size: 11.5px;
+  margin-top: 2px;
+  font-size: 10.5px;
   color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
@@ -903,9 +903,9 @@ a {
 }
 .lb-cat {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  font-size: 9px;
+  top: 5px;
+  right: 6px;
+  font-size: 8px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1571,21 +1571,12 @@ a {
   }
   .lb-row {
     margin-top: 5px;
-    gap: 6px;
   }
   .lb-item {
-    padding: 5px 8px;
+    padding: 4px 7px 5px;
   }
   .lb-days {
-    font-size: 18px;
-  }
-  .lb-name {
-    margin-top: 2px;
-    font-size: 11px;
-  }
-  .lb-cat {
-    top: 5px;
-    right: 6px;
+    font-size: 17px;
   }
 }
 /* Very short screens: one-line card titles (hover a title to see it in full) and a smaller weekday. */
