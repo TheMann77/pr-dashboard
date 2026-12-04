@@ -39,7 +39,7 @@ describe('groupStacks', () => {
 
 describe('columnItems', () => {
   const pr = (number: number, emphasis: Card['emphasis'], day: number, linked = false) =>
-    ({ pr: { number, createdAt: `2026-12-0${day}T00:00:00Z` }, emphasis, linked }) as unknown as Card
+    ({ pr: { repo: 'o/r', number, createdAt: `2026-12-0${day}T00:00:00Z` }, emphasis, linked }) as unknown as Card
   const custom = (id: string, status: CustomCard['status'], day: number) => ({ id, status, createdAt: `2026-12-0${day}T00:00:00Z` }) as CustomCard
   const ids = (items: ReturnType<typeof columnItems>) =>
     items.map((i) => (i.kind === 'custom' ? i.card.id : i.kind === 'chat' ? i.chat.id : i.cards.map((c) => c.pr.number).join('+')))
@@ -66,7 +66,7 @@ describe('columnItems', () => {
 
   it('mixes Copilot chats in by their status emphasis', () => {
     const chat = (id: string, emphasis: Card['emphasis'], day: number) =>
-      ({ id, status: { label: id, colour: '#fff', emphasis }, createdAt: `2026-12-0${day}T00:00:00Z` }) as ChatCard
+      ({ id, status: { label: id, colour: '#fff', emphasis }, createdAt: `2026-12-0${day}T00:00:00Z`, stackedOn: null }) as ChatCard
     const groups = [[pr(1, 'action', 2)], [pr(2, 'normal', 2)]]
     expect(ids(columnItems(groups, [], false, [chat('input', 'action', 3), chat('coding', 'normal', 1), chat('waiting', 'dim', 1)]))).toEqual([
       '1',
@@ -74,6 +74,15 @@ describe('columnItems', () => {
       'coding',
       '2',
       'waiting',
+    ])
+  })
+
+  it('puts chats on top of the PR stack they branch from, sorting the stack by them too', () => {
+    const chat = { id: 'c', status: { label: 'c', colour: '#fff', emphasis: 'action' }, createdAt: '2026-12-09T00:00:00Z', stackedOn: 'o/r#2' } as ChatCard
+    const items = columnItems([[pr(1, 'normal', 1)], [pr(2, 'dim', 2)]], [], false, [chat])
+    expect(items.map((i) => (i.kind === 'prs' ? [i.cards[0].pr.number, i.chats.map((c) => c.id)] : i.kind))).toEqual([
+      [2, ['c']],
+      [1, []],
     ])
   })
 })

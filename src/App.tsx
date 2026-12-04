@@ -89,8 +89,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         ? chatCards(copilot.chats, {
             repos: config.repos,
             ticketPrefix: cfg.ticketPrefix,
-            myTickets: data.myGroups.flat().flatMap((c) => (!c.linked && c.ticket ? [c.ticket] : [])),
-            myBranches: data.myBranches,
+            openBranches: data.openBranches,
           })
         : [],
     [data, copilot.chats, cfg.ticketPrefix],

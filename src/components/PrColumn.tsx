@@ -63,7 +63,7 @@ export function PrColumn({
           if (item.kind === 'chat') return <ChatCardView key={item.chat.id} chat={item.chat} now={now} />
           if (item.kind === 'custom') return <CustomCardView key={item.card.id} card={item.card} now={now} onEdit={onEdit} />
           const g = item.cards
-          return g.length === 1 ? (
+          return g.length === 1 && item.chats.length === 0 ? (
             <PrCard key={cardKey(g[0])} card={g[0]} now={now} showAuthor={showAuthor} />
           ) : (
             // Tip of the stack at the top, the PR nearest main at the bottom. Spans one grid row per full card:
@@ -71,9 +71,12 @@ export function PrColumn({
             <div
               key={cardKey(g[0])}
               className="stack"
-              style={{ gridRow: `span ${g.filter((c) => !c.linked).length}` }}
-              title={`Stack of ${g.length} PRs`}
+              style={{ gridRow: `span ${g.filter((c) => !c.linked).length + item.chats.length}` }}
+              title={`Stack of ${g.length} PRs${item.chats.length ? ` and ${item.chats.length} Copilot chat${item.chats.length > 1 ? 's' : ''}` : ''}`}
             >
+              {item.chats.map((chat) => (
+                <ChatCardView key={chat.id} chat={chat} now={now} />
+              ))}
               {segments(g).map(([head, ...linked]) =>
                 linked.length === 0 ? (
                   <PrCard key={cardKey(head)} card={head} now={now} showAuthor={showAuthor} />

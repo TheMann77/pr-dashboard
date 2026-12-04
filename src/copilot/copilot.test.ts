@@ -88,6 +88,7 @@ describe('chatCards', () => {
     name: 'PDJB-100: Do a thing',
     repo: 'org/app',
     branch: 'feat/PDJB-100-thing',
+    baseBranch: 'origin/main',
     defaultBranch: 'main',
     createdAt: '2026-12-01T00:00:00Z',
     hasPr: false,
@@ -95,12 +96,25 @@ describe('chatCards', () => {
     needsInput: false,
     ...over,
   })
-  const opts = { repos: ['org/app'], ticketPrefix: 'PDJB', myTickets: ['PDJB-200', 'PDJB-NONE'], myBranches: ['org/app:feat/other'] }
+  const openBranches = [
+    { repo: 'org/app', number: 7, baseRef: 'main', headRef: 'feat/PDJB-100-first' },
+    { repo: 'org/app', number: 8, baseRef: 'main', headRef: 'feat/other' },
+  ]
+  const opts = { repos: ['org/app'], ticketPrefix: 'PDJB', openBranches }
   const shown = (chats: CopilotChat[]) => chatCards(chats, opts).map((c) => c.id)
 
   it('makes a card from the ticket and description in the chat name', () => {
     expect(chatCards([chat({})], opts)).toEqual([
-      { id: 's', ticket: 'PDJB-100', description: 'Do a thing', branch: 'feat/PDJB-100-thing', status: CHAT_STATUS.inProgress, createdAt: '2026-12-01T00:00:00Z' },
+      {
+        id: 's',
+        repo: 'org/app',
+        ticket: 'PDJB-100',
+        description: 'Do a thing',
+        branch: 'feat/PDJB-100-thing',
+        status: CHAT_STATUS.inProgress,
+        createdAt: '2026-12-01T00:00:00Z',
+        stackedOn: null,
+      },
     ])
   })
 
@@ -111,14 +125,17 @@ describe('chatCards', () => {
     expect(shown([chat({ repo: 'Org/App' })])).toEqual(['s'])
   })
 
-  it('leaves out chats that already have a PR', () => {
+  it('leaves out chats that already have a PR, but not ones sharing a ticket with a PR on another branch', () => {
     expect(shown([chat({ hasPr: true })])).toEqual([])
-    expect(shown([chat({ name: 'PDJB-200 Other thing' })])).toEqual([])
     expect(shown([chat({ branch: 'feat/other' })])).toEqual([])
+    expect(shown([chat({ branch: 'feat/PDJB-100-second' })])).toEqual(['s'])
   })
 
-  it('does not match placeholder tickets to PRs', () => {
-    expect(shown([chat({ name: 'PDJB-NONE: Tidy up' })])).toEqual(['s'])
+  it('stacks a chat on the open PR its branch was made from', () => {
+    const stackedOn = (baseBranch: string) => chatCards([chat({ baseBranch })], opts)[0].stackedOn
+    expect(stackedOn('origin/feat/PDJB-100-first')).toBe('org/app#7')
+    expect(stackedOn('feat/PDJB-100-first')).toBe('org/app#7')
+    expect(stackedOn('origin/main')).toBeNull()
   })
 
   it('shows input needed over Copilot working', () => {

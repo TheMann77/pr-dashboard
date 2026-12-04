@@ -89,7 +89,7 @@ async function readTail(dir: FileSystemDirectoryHandle, path: string[]): Promise
 
 const QUERY = `
   SELECT s.id, COALESCE(NULLIF(w.name, ''), s.title, '') AS name, p.github_owner || '/' || p.github_repo AS repo,
-         w.branch, p.default_branch, w.created_at, w.created_pr_number IS NOT NULL AS has_pr, s.is_running
+         w.branch, COALESCE(w.last_diff_base_ref, w.provisional_base_ref, '') AS base_branch, p.default_branch, w.created_at, w.created_pr_number IS NOT NULL AS has_pr, s.is_running
   FROM workspaces w
   JOIN sessions s ON s.id = w.session_id
   JOIN projects p ON p.id = w.project_id
@@ -108,11 +108,12 @@ export async function readChats(dir: FileSystemDirectoryHandle): Promise<Copilot
     conn?.close()
   }
   const chats = rows.map(
-    ([sessionId, name, repo, branch, defaultBranch, createdAt, hasPr, running]): CopilotChat => ({
+    ([sessionId, name, repo, branch, baseBranch, defaultBranch, createdAt, hasPr, running]): CopilotChat => ({
       sessionId: String(sessionId),
       name: String(name),
       repo: String(repo),
       branch: String(branch),
+      baseBranch: String(baseBranch ?? ''),
       defaultBranch: String(defaultBranch ?? 'main'),
       createdAt: String(createdAt),
       hasPr: !!hasPr,
