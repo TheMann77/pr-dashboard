@@ -100,14 +100,7 @@ const ASK_TOOLS = new Set(['ask_user'])
  */
 export function awaitingInput(log: string): boolean {
   const open = new Set<string>()
-  for (const line of log.split('\n')) {
-    if (!line.startsWith('{')) continue
-    let e: { type?: string; data?: Record<string, unknown> }
-    try {
-      e = JSON.parse(line)
-    } catch {
-      continue
-    }
+  for (const e of logEvents(log)) {
     const d = e.data ?? {}
     switch (e.type) {
       case 'tool.execution_start':
@@ -128,4 +121,44 @@ export function awaitingInput(log: string): boolean {
     }
   }
   return open.size > 0
+}
+
+/**
+ * Whether a session's event log (or the tail of it) shows Copilot mid-run. The app's own running flag can be left
+ * unset when a message is sent while Copilot is working, so the log is the more reliable signal. A run ends with a
+ * turn whose reply asks for no more tools, or when the chat is stopped or the app shuts down.
+ */
+export function runningFromLog(log: string): boolean {
+  let running = false
+  let finalReply = false
+  for (const e of logEvents(log)) {
+    switch (e.type) {
+      case 'user.message':
+      case 'assistant.turn_start':
+        running = true
+        finalReply = false
+        break
+      case 'assistant.message':
+        finalReply = !(e.data?.toolRequests as unknown[] | undefined)?.length
+        break
+      case 'assistant.turn_end':
+        if (finalReply) running = false
+        break
+      case 'abort':
+      case 'session.shutdown':
+        running = false
+    }
+  }
+  return running
+}
+
+function* logEvents(log: string): Generator<{ type?: string; data?: Record<string, unknown> }> {
+  for (const line of log.split('\n')) {
+    if (!line.startsWith('{')) continue
+    try {
+      yield JSON.parse(line)
+    } catch {
+      continue
+    }
+  }
 }

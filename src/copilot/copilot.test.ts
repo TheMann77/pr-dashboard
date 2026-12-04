@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import initSqlJs from 'sql.js'
 import { describe, expect, it } from 'vitest'
-import { awaitingInput, chatCards, CHAT_STATUS, type CopilotChat } from './chats'
+import { awaitingInput, chatCards, CHAT_STATUS, runningFromLog, type CopilotChat } from './chats'
 import { applyWal } from './wal'
 
 describe('applyWal', async () => {
@@ -79,6 +79,27 @@ describe('awaitingInput', () => {
 
   it('skips lines it cannot parse, like a cut-off first line', () => {
     expect(awaitingInput(`"toolCallId":"z"}}\n${log(ask('a'))}\n{"type":`)).toBe(true)
+  })
+})
+
+describe('runningFromLog', () => {
+  const log = (...events: object[]) => events.map((e) => JSON.stringify(e)).join('\n')
+  const start = { type: 'assistant.turn_start' }
+  const end = { type: 'assistant.turn_end' }
+  const reply = (tools: number) => ({ type: 'assistant.message', data: { toolRequests: Array(tools).fill({}) } })
+
+  it('is running mid-turn and between tool turns', () => {
+    expect(runningFromLog(log({ type: 'user.message' }))).toBe(true)
+    expect(runningFromLog(log(start, reply(1), end))).toBe(true)
+  })
+
+  it('stops after a final reply, even with compaction afterwards', () => {
+    expect(runningFromLog(log(start, reply(1), end, start, reply(0), end, { type: 'session.compaction_complete' }))).toBe(false)
+  })
+
+  it('stops when the chat is stopped or the app shuts down', () => {
+    expect(runningFromLog(log(start, reply(1), { type: 'abort' }))).toBe(false)
+    expect(runningFromLog(log(start, reply(1), { type: 'session.shutdown' }))).toBe(false)
   })
 })
 

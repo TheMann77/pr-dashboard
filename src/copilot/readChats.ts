@@ -1,5 +1,5 @@
 import type { Database, SqlJsStatic } from 'sql.js'
-import { awaitingInput, type CopilotChat } from './chats'
+import { awaitingInput, runningFromLog, type CopilotChat } from './chats'
 import { applyWal } from './wal'
 
 // File System Access API pieces that TypeScript's DOM types don't include yet. Only read access is ever requested.
@@ -124,7 +124,9 @@ export async function readChats(dir: FileSystemDirectoryHandle): Promise<Copilot
   const candidates = chats.filter((c) => !c.hasPr && !['main', 'master', c.defaultBranch].includes(c.branch))
   await Promise.all(
     candidates.map(async (c) => {
-      c.needsInput = awaitingInput(await readTail(dir, ['session-state', c.sessionId, 'events.jsonl']))
+      const log = await readTail(dir, ['session-state', c.sessionId, 'events.jsonl'])
+      c.needsInput = awaitingInput(log)
+      c.running ||= runningFromLog(log)
     }),
   )
   return chats
