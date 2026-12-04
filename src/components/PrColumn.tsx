@@ -55,7 +55,6 @@ export function PrColumn({
     <section className="column">
       <div className="column-head">
         <span className="section-label">{title}</span>
-        <SectionSettings onClick={onSettings} title={`${title} rules`} />
         <span className="count">{count}</span>
         {actionCount > 0 && <span className="count action">{actionCount} need action</span>}
         {onConnectChats && (
@@ -66,6 +65,7 @@ export function PrColumn({
         <button className="col-add" onClick={onAdd} title="Add a card" aria-label={`Add a card to ${title}`}>
           <Plus />
         </button>
+        <SectionSettings onClick={onSettings} title={`${title} rules`} />
       </div>
       <div className="card-grid">
         {count === 0 && <div className="empty">Nothing here 🎉</div>}
