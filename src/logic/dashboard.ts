@@ -3,7 +3,7 @@ import type { OpenBranch, PullRequest, RawDashboard } from '../types'
 import { inactivity, toMs, workingWindowStart, type Inactivity } from './dates'
 import { ratioHistory, windowCounts } from './history'
 import { buildLeaderboard, type LeaderboardEntry } from './leaderboard'
-import { groupStacks } from './stacks'
+import { groupStacks, parentPrs, prKey } from './stacks'
 import { emphasisOf, myPrStatus, otherPrStatus, type Emphasis, type MyStatus, type OtherStatus } from './status'
 import { highestTicket, parseTitle } from './tickets'
 
@@ -16,6 +16,8 @@ export interface Card {
   inactivity: Inactivity
   // A PR from the other column that this column's PR is stacked on, shown as a minimal card.
   linked?: boolean
+  // The nearest PR in its stack ("owner/repo#123") that it's built on.
+  parent?: string | null
 }
 
 export interface Dashboard {
@@ -47,12 +49,21 @@ function sortCards(cards: Card[]): Card[] {
  * further down) are included as linked cards below it.
  */
 export function stackGroups(own: Card[], other: Card[], branches: OpenBranch[]): Card[][] {
+  const parentOf = parentPrs(branches)
+  const key = (c: Card) => prKey(c.pr.repo, c.pr.number)
+  const ancestors = (k: string) => {
+    const out: string[] = []
+    for (let p = parentOf.get(k); p && !out.includes(p) && p !== k; p = parentOf.get(p)) out.push(p)
+    return out
+  }
   const linked = other.map((c) => ({ ...c, linked: true }))
   return groupStacks([...sortCards(own), ...linked], branches)
     .filter((g) => g.some((c) => !c.linked))
     .map((g) => {
-      const top = g.findIndex((c) => !c.linked)
-      return g.filter((c, i) => !c.linked || i > top)
+      const below = new Set(g.filter((c) => !c.linked).flatMap((c) => ancestors(key(c))))
+      const kept = g.filter((c) => !c.linked || below.has(key(c)))
+      const inStack = new Set(kept.map(key))
+      return kept.map((c) => ({ ...c, parent: ancestors(key(c)).find((k) => inStack.has(k)) ?? null }))
     })
 }
 

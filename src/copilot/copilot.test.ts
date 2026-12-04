@@ -116,6 +116,7 @@ describe('chatCards', () => {
         chainRoot: 's',
         depth: 0,
         stackedOn: null,
+        parent: null,
       },
     ])
   })
@@ -149,11 +150,11 @@ describe('chatCards', () => {
           chat({ sessionId: 'bottom', branch: 'feat/PDJB-100-a', baseBranch: bottomBase }),
         ],
         opts,
-      ).map((c) => [c.id, c.chainRoot, c.depth, c.stackedOn])
+      ).map((c) => [c.id, c.chainRoot, c.depth, c.stackedOn, c.parent])
     expect(chain('feat/PDJB-100-first')).toEqual([
-      ['top', 'bottom', 2, 'org/app#7'],
-      ['mid', 'bottom', 1, 'org/app#7'],
-      ['bottom', 'bottom', 0, 'org/app#7'],
+      ['top', 'bottom', 2, 'org/app#7', 'mid'],
+      ['mid', 'bottom', 1, 'org/app#7', 'bottom'],
+      ['bottom', 'bottom', 0, 'org/app#7', 'org/app#7'],
     ])
     expect(chain('main').map(([, , , pr]) => pr)).toEqual([null, null, null])
   })

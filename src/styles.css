@@ -577,6 +577,21 @@ a {
 .stack-cell > .card:first-child {
   flex: 1;
 }
+/* On a card built on something other than the card directly below it. */
+.stack-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  font-size: 10.5px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.stack-on svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
 /* A PR from the other column that this stack is built on: one slim line. */
 .card.linked {
   flex-direction: row;

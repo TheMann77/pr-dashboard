@@ -39,6 +39,8 @@ export interface ChatCard {
   chainRoot: string
   depth: number
   stackedOn: string | null
+  // The chat directly below this one in its chain, else the PR it's stacked on.
+  parent: string | null
 }
 
 export const chatStatus = (c: Pick<CopilotChat, 'needsInput' | 'running'>): ChatStatus =>
@@ -84,7 +86,8 @@ export function chatCards(
       bottom = below
       depth++
     }
-    return { ...card, chainRoot: bottom.id, depth, stackedOn: prByHead.get(bottom.base) ?? null }
+    const stackedOn = prByHead.get(bottom.base) ?? null
+    return { ...card, chainRoot: bottom.id, depth, stackedOn, parent: byBranch.get(base)?.id ?? (depth === 0 ? stackedOn : null) }
   })
 }
 

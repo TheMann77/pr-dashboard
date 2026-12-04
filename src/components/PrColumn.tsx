@@ -1,8 +1,8 @@
-import { Bot, ExternalLink, Plus } from 'lucide-react'
+import { Bot, CornerLeftDown, ExternalLink, Plus } from 'lucide-react'
 import { config } from '../config'
 import type { ChatCard } from '../copilot/chats'
 import { isBuiltinStatus, statusEmphasis, statusLabel, type CustomCard } from '../customCards'
-import { columnItems } from '../logic/columnItems'
+import { columnItems, type StackEntry } from '../logic/columnItems'
 import { relativeTime } from '../logic/dates'
 import type { Card } from '../logic/dashboard'
 import { STATUS_LABEL } from '../logic/status'
@@ -34,14 +34,21 @@ export function PrColumn({
   chats?: ChatCard[]
   onConnectChats?: () => void
 }) {
-  const visible = groups.map((g) => (showLinked ? g : g.filter((c) => !c.linked)))
-  const cards = visible.flat().filter((c) => !c.linked)
+  const cards = groups.flat().filter((c) => !c.linked)
   const count = cards.length + custom.length + chats.length
   const actionCount =
     cards.filter((c) => c.emphasis === 'action').length +
     custom.filter((c) => statusEmphasis(c.status) === 'action').length +
     chats.filter((c) => c.status.emphasis === 'action').length
-  const cardKey = (c: Card) => `${c.pr.repo}#${c.pr.number}`
+  const entryKey = (e: StackEntry) => (e.kind === 'chat' ? e.chat.id : `${e.card.pr.repo}#${e.card.pr.number}`)
+  const renderEntry = (e: StackEntry) =>
+    e.kind === 'chat' ? (
+      <ChatCardView key={entryKey(e)} chat={e.chat} now={now} on={e.on} />
+    ) : e.card.linked ? (
+      <LinkedCard key={entryKey(e)} card={e.card} author={showAuthor ? 'Me' : e.card.pr.author} on={e.on} />
+    ) : (
+      <PrCard key={entryKey(e)} card={e.card} now={now} showAuthor={showAuthor} on={e.on} />
+    )
   return (
     <section className="column">
       <div className="column-head">
@@ -59,47 +66,25 @@ export function PrColumn({
       </div>
       <div className="card-grid">
         {count === 0 && <div className="empty">Nothing here 🎉</div>}
-        {columnItems(visible, custom, newestFirst, chats).map((item) => {
-          if (item.kind === 'chats')
-            return item.chats.length === 1 ? (
-              <ChatCardView key={item.chats[0].id} chat={item.chats[0]} now={now} />
-            ) : (
-              <div
-                key={item.chats[0].id}
-                className="stack"
-                style={{ gridRow: `span ${item.chats.length}` }}
-                title={`Stack of ${item.chats.length} Copilot chats`}
-              >
-                {item.chats.map((chat) => (
-                  <ChatCardView key={chat.id} chat={chat} now={now} />
-                ))}
-              </div>
-            )
+        {columnItems(groups, custom, newestFirst, chats).map((item) => {
           if (item.kind === 'custom') return <CustomCardView key={item.card.id} card={item.card} now={now} onEdit={onEdit} />
-          const g = item.cards
-          return g.length === 1 && item.chats.length === 0 ? (
-            <PrCard key={cardKey(g[0])} card={g[0]} now={now} showAuthor={showAuthor} />
-          ) : (
-            // Tip of the stack at the top, the PR nearest main at the bottom. Spans one grid row per full card:
+          const entries = showLinked ? item.entries : item.entries.filter((e) => !(e.kind === 'pr' && e.card.linked))
+          if (entries.length === 1) return renderEntry(entries[0])
+          const prs = entries.filter((e) => e.kind === 'pr').length
+          const chatCount = entries.length - prs
+          const parts = [prs && `${prs} PR${prs > 1 ? 's' : ''}`, chatCount && `${chatCount} Copilot chat${chatCount > 1 ? 's' : ''}`]
+          const cells = segments(entries)
+          return (
+            // Tip of the stack at the top, the card nearest main at the bottom. Spans one grid row per full card:
             // linked cards share a row with the card above them.
-            <div
-              key={cardKey(g[0])}
-              className="stack"
-              style={{ gridRow: `span ${g.filter((c) => !c.linked).length + item.chats.length}` }}
-              title={`Stack of ${g.length} PRs${item.chats.length ? ` and ${item.chats.length} Copilot chat${item.chats.length > 1 ? 's' : ''}` : ''}`}
-            >
-              {item.chats.map((chat) => (
-                <ChatCardView key={chat.id} chat={chat} now={now} />
-              ))}
-              {segments(g).map(([head, ...linked]) =>
+            <div key={entryKey(entries[0])} className="stack" style={{ gridRow: `span ${cells.length}` }} title={`Stack of ${parts.filter(Boolean).join(' and ')}`}>
+              {cells.map(([head, ...linked]) =>
                 linked.length === 0 ? (
-                  <PrCard key={cardKey(head)} card={head} now={now} showAuthor={showAuthor} />
+                  renderEntry(head)
                 ) : (
-                  <div key={cardKey(head)} className="stack-cell">
-                    <PrCard card={head} now={now} showAuthor={showAuthor} />
-                    {linked.map((c) => (
-                      <LinkedCard key={cardKey(c)} card={c} author={showAuthor ? 'Me' : c.pr.author} />
-                    ))}
+                  <div key={entryKey(head)} className="stack-cell">
+                    {renderEntry(head)}
+                    {linked.map(renderEntry)}
                   </div>
                 ),
               )}
@@ -112,21 +97,32 @@ export function PrColumn({
 }
 
 // Splits a stack into full cards, each followed by the linked cards below it.
-function segments(g: Card[]): Card[][] {
-  const out: Card[][] = []
-  for (const c of g) {
-    if (c.linked && out.length > 0) out[out.length - 1].push(c)
-    else out.push([c])
+function segments(entries: StackEntry[]): StackEntry[][] {
+  const out: StackEntry[][] = []
+  for (const e of entries) {
+    if (e.kind === 'pr' && e.card.linked && out.length > 0) out[out.length - 1].push(e)
+    else out.push([e])
   }
   return out
 }
 
+/** Marks a card that's built on something other than the card directly below it in its stack. */
+function StackOn({ on }: { on: string | null }) {
+  return on ? (
+    <span className="stack-on mono" title={`Built on ${on}, not the card below`}>
+      <CornerLeftDown aria-hidden />
+      on {on}
+    </span>
+  ) : null
+}
+
 /** A minimal card for a PR from the other column that this stack is built on. */
-function LinkedCard({ card, author }: { card: Card; author: string }) {
+function LinkedCard({ card, author, on }: { card: Card; author: string; on: string | null }) {
   const { pr } = card
   return (
     <a className={`card linked status-${card.status}`} href={pr.url} target="_blank" rel="noreferrer" title={`Stacked on: ${card.title}`}>
       <span className="ticket mono">{card.ticket ?? `#${pr.number}`}</span>
+      <StackOn on={on} />
       <span className="chip">{STATUS_LABEL[card.status]}</span>
       <span className="spacer" />
       <span className="author">{author}</span>
@@ -171,12 +167,13 @@ function CustomCardView({ card, now, onEdit }: { card: CustomCard; now: Date; on
 }
 
 /** A Copilot app chat for a ticket that doesn't have a PR yet. Read-only, so not clickable. */
-function ChatCardView({ chat, now }: { chat: ChatCard; now: Date }) {
+function ChatCardView({ chat, now, on }: { chat: ChatCard; now: Date; on: string | null }) {
   const started = relativeTime(chat.createdAt, now)
   return (
     <div className={`card chat ${chat.status.emphasis}`} style={{ '--s': chat.status.colour } as React.CSSProperties} title={`Copilot chat · ${chat.branch}`}>
       <div className="card-top">
         <span className="ticket mono">{chat.ticket}</span>
+        <StackOn on={on} />
         <span className="spacer" />
         <Bot className="chat-icon" aria-label="Copilot chat" />
       </div>
@@ -192,13 +189,14 @@ function ChatCardView({ chat, now }: { chat: ChatCard; now: Date }) {
   )
 }
 
-function PrCard({ card, now, showAuthor }: { card: Card; now: Date; showAuthor?: boolean }) {
+function PrCard({ card, now, showAuthor, on }: { card: Card; now: Date; showAuthor?: boolean; on: string | null }) {
   const { pr } = card
   return (
     <a className={`card ${card.emphasis} status-${card.status}`} href={pr.url} target="_blank" rel="noreferrer">
       <div className="card-top">
         <span className="ticket mono">{card.ticket ?? `#${pr.number}`}</span>
         {pr.repo !== config.repos[0] && <span className="repo-tag">{repoShort(pr.repo)}</span>}
+        <StackOn on={on} />
         <span className="spacer" />
         {showAuthor && <span className="author">{pr.author}</span>}
         {pr.ci === 'failure' && (

@@ -38,14 +38,18 @@ describe('groupStacks', () => {
 })
 
 describe('columnItems', () => {
-  const pr = (number: number, emphasis: Card['emphasis'], day: number, linked = false) =>
-    ({ pr: { repo: 'o/r', number, createdAt: `2026-12-0${day}T00:00:00Z` }, emphasis, linked }) as unknown as Card
+  const pr = (number: number, emphasis: Card['emphasis'], day: number, linked = false, parent: number | null = null) =>
+    ({ pr: { repo: 'o/r', number, createdAt: `2026-12-0${day}T00:00:00Z` }, emphasis, linked, parent: parent && `o/r#${parent}` }) as unknown as Card
   const custom = (id: string, status: CustomCard['status'], day: number) => ({ id, status, createdAt: `2026-12-0${day}T00:00:00Z` }) as CustomCard
   const ids = (items: ReturnType<typeof columnItems>) =>
-    items.map((i) => (i.kind === 'custom' ? i.card.id : i.kind === 'chats' ? i.chats.map((c) => c.id).join('+') : i.cards.map((c) => c.pr.number).join('+')))
+    items.map((i) =>
+      i.kind === 'custom'
+        ? i.card.id
+        : i.entries.map((e) => (e.kind === 'chat' ? e.chat.id : e.card.pr.number) + (e.on ? `(on ${e.on})` : '')).join('+'),
+    )
 
   it('mixes custom cards in by emphasis then oldest, sorting stacks by their best full card', () => {
-    const groups = [[pr(1, 'action', 2)], [pr(2, 'dim', 3), pr(3, 'normal', 1), pr(9, 'action', 9, true)], [pr(4, 'dim', 2)]]
+    const groups = [[pr(1, 'action', 2)], [pr(2, 'dim', 3, false, 3), pr(3, 'normal', 1, false, 9), pr(9, 'action', 9, true)], [pr(4, 'dim', 2)]]
     const cards = [
       custom('toAddress', 'toAddress', 1),
       custom('newNormal', { label: 'Blocked', colour: '#f87171', emphasis: 'normal' }, 5),
@@ -55,7 +59,7 @@ describe('columnItems', () => {
   })
 
   it('can list the newest first instead', () => {
-    const groups = [[pr(1, 'action', 2)], [pr(2, 'dim', 3), pr(3, 'normal', 1), pr(9, 'action', 9, true)], [pr(4, 'dim', 2)]]
+    const groups = [[pr(1, 'action', 2)], [pr(2, 'dim', 3, false, 3), pr(3, 'normal', 1, false, 9), pr(9, 'action', 9, true)], [pr(4, 'dim', 2)]]
     const cards = [
       custom('toAddress', 'toAddress', 1),
       custom('newNormal', { label: 'Blocked', colour: '#f87171', emphasis: 'normal' }, 5),
@@ -66,7 +70,7 @@ describe('columnItems', () => {
 
   it('mixes Copilot chats in by their status emphasis', () => {
     const chat = (id: string, emphasis: Card['emphasis'], day: number) =>
-      ({ id, status: { label: id, colour: '#fff', emphasis }, createdAt: `2026-12-0${day}T00:00:00Z`, chainRoot: id, depth: 0, stackedOn: null }) as ChatCard
+      ({ id, status: { label: id, colour: '#fff', emphasis }, createdAt: `2026-12-0${day}T00:00:00Z`, chainRoot: id, depth: 0, stackedOn: null, parent: null }) as ChatCard
     const groups = [[pr(1, 'action', 2)], [pr(2, 'normal', 2)]]
     expect(ids(columnItems(groups, [], false, [chat('input', 'action', 3), chat('coding', 'normal', 1), chat('waiting', 'dim', 1)]))).toEqual([
       '1',
@@ -77,16 +81,19 @@ describe('columnItems', () => {
     ])
   })
 
+  const chat = (id: string, emphasis: Card['emphasis'], chainRoot: string, stackedOn: string | null, parent: string | null) =>
+    ({ id, ticket: id, status: { label: id, colour: '#fff', emphasis }, createdAt: '2026-12-09T00:00:00Z', chainRoot, depth: 0, stackedOn, parent }) as ChatCard
+
   it('puts chains of chats on top of the PR stack they branch from, sorting the stack by them too', () => {
-    const chat = (id: string, emphasis: Card['emphasis'], chainRoot: string, depth: number, stackedOn: string | null) =>
-      ({ id, status: { label: id, colour: '#fff', emphasis }, createdAt: '2026-12-09T00:00:00Z', chainRoot, depth, stackedOn }) as ChatCard
-    const chats = [chat('c', 'action', 'c', 0, 'o/r#2'), chat('d', 'dim', 'c', 1, 'o/r#2'), chat('e', 'dim', 'e', 0, null), chat('f', 'dim', 'e', 1, null)]
-    const items = columnItems([[pr(1, 'normal', 1)], [pr(2, 'dim', 2)]], [], false, chats)
-    expect(items.map((i) => (i.kind === 'prs' ? [i.cards[0].pr.number, i.chats.map((c) => c.id)] : ids([i])[0]))).toEqual([
-      [2, ['d', 'c']],
-      [1, []],
-      'f+e',
-    ])
+    const chats = [chat('c', 'action', 'c', 'o/r#2', 'o/r#2'), chat('d', 'dim', 'c', 'o/r#2', 'c'), chat('e', 'dim', 'e', null, null), chat('f', 'dim', 'e', null, 'e')]
+    expect(ids(columnItems([[pr(1, 'normal', 1)], [pr(2, 'dim', 2)]], [], false, chats))).toEqual(['d+c+2', '1', 'f+e'])
+  })
+
+  it('labels forks, continuing the stack with PRs before chats', () => {
+    // 3 and 4 are built on 2, and chat c on 2 too; chat d is built on 3.
+    const group = [pr(4, 'normal', 4, false, 2), pr(3, 'normal', 3, false, 2), pr(2, 'normal', 2)]
+    const chats = [chat('c', 'normal', 'c', 'o/r#2', 'o/r#2'), chat('d', 'normal', 'd', 'o/r#3', 'o/r#3')]
+    expect(ids(columnItems([group], [], false, chats))).toEqual(['c(on #2)+4(on #2)+d+3+2'])
   })
 })
 
@@ -100,6 +107,14 @@ describe('stackGroups', () => {
     const branches = [branch(1, 'main', 'a'), branch(2, 'a', 'b'), branch(3, 'b', 'c'), branch(4, 'c', 'd'), branch(5, 'main', 'e')]
     expect(shown(stackGroups([card(2), card(4)], [card(1), card(3), card(5)], branches))).toEqual([[4, '(3)', 2, '(1)']])
     expect(shown(stackGroups([card(1), card(3), card(5)], [card(2), card(4)], branches))).toEqual([[5], [3, '(2)', 1]])
+  })
+
+  it('only adds PRs from the other column that a card here is built on, and records what each card is built on', () => {
+    // 2 (theirs) and 3 (mine) are both built on 1 (mine).
+    const branches = [branch(1, 'main', 'a'), branch(2, 'a', 'b'), branch(3, 'a', 'c')]
+    const groups = stackGroups([card(1), card(3)], [card(2)], branches)
+    expect(shown(groups)).toEqual([[3, 1]])
+    expect(groups[0].map((c) => c.parent)).toEqual(['o/r#1', null])
   })
 })
 
