@@ -1486,3 +1486,115 @@ a {
   opacity: 0.4;
   cursor: default;
 }
+
+/* Short screens (e.g. laptops): tighten the header, slider and leaderboard so the PR columns get the height, and
+   make cards more compact. Widths are unchanged. --rg-top tracks the slider padding plus the row gap. */
+@media (max-height: 820px) {
+  .app {
+    gap: 8px;
+    padding: 10px 24px 10px;
+  }
+  .weekday {
+    font-size: 32px;
+  }
+  .date {
+    margin-top: 3px;
+    font-size: 11px;
+  }
+  .status-line {
+    margin-top: 3px;
+  }
+  .stat-label {
+    margin-bottom: 2px;
+  }
+  .stat-value {
+    font-size: 26px;
+  }
+  .stat-multi {
+    min-height: calc(26px * 1.1);
+    font-size: 13px;
+  }
+  .header-actions {
+    height: calc(26px * 1.1);
+  }
+  .hdr-btn {
+    width: 30px;
+    height: 30px;
+  }
+  .hdr-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+  .ratio {
+    padding-bottom: 10px;
+  }
+  .ratio-head {
+    margin-bottom: 28px;
+  }
+  .ratio-value {
+    bottom: 15px;
+    font-size: 16px;
+  }
+  .ratio-graph {
+    --rg-top: 20px;
+  }
+  .column-head {
+    margin-bottom: 6px;
+  }
+  .card-grid {
+    gap: 7px;
+  }
+  .card {
+    gap: 3px;
+    padding: 6px 10px;
+    border-radius: 10px;
+  }
+  .card.action {
+    padding-left: 7px;
+  }
+  .card-title {
+    font-size: 12.5px;
+    line-height: 1.3;
+  }
+  .ticket {
+    font-size: 11px;
+  }
+  .chip {
+    font-size: 10px;
+    padding: 1px 7px;
+  }
+  .meta {
+    font-size: 10.5px;
+  }
+  .leaderboard {
+    padding-top: 7px;
+  }
+  .lb-row {
+    margin-top: 5px;
+    gap: 6px;
+  }
+  .lb-item {
+    padding: 5px 8px;
+  }
+  .lb-days {
+    font-size: 18px;
+  }
+  .lb-name {
+    margin-top: 2px;
+    font-size: 11px;
+  }
+  .lb-cat {
+    top: 5px;
+    right: 6px;
+  }
+}
+/* Very short screens: one-line card titles (hover a title to see it in full) and a smaller weekday. */
+@media (max-height: 680px) {
+  .weekday {
+    font-size: 26px;
+  }
+  .card-title {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}

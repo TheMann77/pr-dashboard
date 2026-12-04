@@ -157,7 +157,7 @@ function CustomCardView({ card, now, onEdit }: { card: CustomCard; now: Date; on
           </a>
         )}
       </div>
-      <div className="card-title">{card.description}</div>
+      <div className="card-title" title={card.description}>{card.description}</div>
       <div className="card-bottom">
         <span className="chip">{statusLabel(status)}</span>
         <span className="spacer" />
@@ -181,7 +181,7 @@ function ChatCardView({ chat, now, on }: { chat: ChatCard; now: Date; on: string
         <span className="spacer" />
         <Bot className="chat-icon" aria-label="Copilot chat" />
       </div>
-      <div className="card-title">{chat.description}</div>
+      <div className="card-title" title={chat.description}>{chat.description}</div>
       <div className="card-bottom">
         <span className="chip">{chat.status.label}</span>
         <span className="spacer" />
@@ -210,7 +210,7 @@ function PrCard({ card, now, showAuthor, on }: { card: Card; now: Date; showAuth
         )}
         {pr.ci === 'pending' && <span className="ci ci-pending" title="CI running" />}
       </div>
-      <div className="card-title">{card.title}</div>
+      <div className="card-title" title={card.title}>{card.title}</div>
       <div className="card-bottom">
         <span className="chip">{STATUS_LABEL[card.status]}</span>
         {!showAuthor && pr.conflicts && <span className="chip conflicts">Conflicts</span>}
