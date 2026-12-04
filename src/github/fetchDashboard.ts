@@ -20,6 +20,8 @@ interface SummaryRepo {
     reviewRequests: Nodes<{ requestedReviewer: { login?: string } | null }>
   myPending: { totalCount: number }
     updatedAt: string
+    additions: number
+    deletions: number
     baseRefName: string
     headRefName: string
     author: Actor
@@ -189,6 +191,8 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
         assignees: p.assignees.nodes.map((a) => a.login),
         requestedReviewers: p.reviewRequests.nodes.flatMap((r) => r.requestedReviewer?.login ?? []),
         pendingReview: p.myPending.totalCount > 0,
+        additions: p.additions,
+        deletions: p.deletions,
       })),
   )
 
@@ -199,11 +203,11 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
   for (const key of cache.keys()) if (!openKeys.has(key)) cache.delete(key)
   let openPrs: PullRequest[]
   try {
-    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, conflicts, assignees, requestedReviewers, pendingReview }) => {
+    openPrs = await mapLimit(wanted, 8, async ({ repo, number, updatedAt, ci, inMergeQueue, conflicts, assignees, requestedReviewers, pendingReview, additions, deletions }) => {
       const key = `${repo}#${number}`
       const cached = cache.get(key)
       const previous = cached
-      const live = { ci, updatedAt, inMergeQueue, conflicts, assignees, requestedReviewers, pendingReview }
+      const live = { ci, updatedAt, inMergeQueue, conflicts, assignees, requestedReviewers, pendingReview, additions, deletions }
       if (isFresh(cached, updatedAt, me, fetchedAt, cfg.rules, live)) return { ...cached.pr, ...live }
       const [owner, name] = repo.split('/')
       let data: { repository: { pullRequest: RawPr } }

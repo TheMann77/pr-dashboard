@@ -24,6 +24,8 @@ export function PrColumn({
   chats = [],
   prChats = new Map(),
   onConnectChats,
+  showNumber = false,
+  showDiff = false,
 }: {
   title: string
   groups: Card[][]
@@ -39,6 +41,9 @@ export function PrColumn({
   // Copilot chats shown inside PR cards, by PR.
   prChats?: Map<string, PrChat[]>
   onConnectChats?: () => void
+  // Show the PR number and lines added/removed after the ticket.
+  showNumber?: boolean
+  showDiff?: boolean
 }) {
   const cards = groups.flat().filter((c) => !c.linked)
   const count = cards.length + custom.length + chats.length
@@ -54,7 +59,16 @@ export function PrColumn({
     ) : e.card.linked ? (
       <LinkedCard key={entryKey(e)} card={e.card} author={showAuthor ? 'Me' : e.card.pr.author} on={e.on} />
     ) : (
-      <PrCard key={entryKey(e)} card={e.card} now={now} showAuthor={showAuthor} on={e.on} chats={prChats.get(entryKey(e)) ?? []} />
+      <PrCard
+        key={entryKey(e)}
+        card={e.card}
+        now={now}
+        showAuthor={showAuthor}
+        on={e.on}
+        chats={prChats.get(entryKey(e)) ?? []}
+        showNumber={showNumber}
+        showDiff={showDiff}
+      />
     )
   return (
     <section className="column">
@@ -198,7 +212,26 @@ function ChatCardView({ chat, now, on }: { chat: ChatCard; now: Date; on: string
   )
 }
 
-function PrCard({ card, now, showAuthor, on, chats }: { card: Card; now: Date; showAuthor?: boolean; on: string | null; chats: PrChat[] }) {
+// Line counts kept short, e.g. 1234 → 1.2k.
+const lines = (n: number) => (n < 1000 ? String(n) : n < 10000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${Math.round(n / 1000)}k`)
+
+function PrCard({
+  card,
+  now,
+  showAuthor,
+  on,
+  chats,
+  showNumber,
+  showDiff,
+}: {
+  card: Card
+  now: Date
+  showAuthor?: boolean
+  on: string | null
+  chats: PrChat[]
+  showNumber: boolean
+  showDiff: boolean
+}) {
   const { pr } = card
   // A chat that needs more attention than the PR lifts the card to its emphasis, accented in the chat's colour.
   const raisedBy = chats
@@ -216,6 +249,13 @@ function PrCard({ card, now, showAuthor, on, chats }: { card: Card; now: Date; s
       <div className="card-top">
         <span className="ticket mono">{card.ticket ?? `#${pr.number}`}</span>
         {pr.repo !== config.repos[0] && <span className="repo-tag">{repoShort(pr.repo)}</span>}
+        {showNumber && card.ticket && <span className="pr-number mono">#{pr.number}</span>}
+        {showDiff && pr.additions != null && pr.deletions != null && (
+          <span className="diff mono" title={`${pr.additions} lines added, ${pr.deletions} removed`}>
+            <span className="diff-add">+{lines(pr.additions)}</span>
+            <span className="diff-del">−{lines(pr.deletions)}</span>
+          </span>
+        )}
         <StackOn on={on} />
         <span className="spacer" />
         {showAuthor && <span className="author">{pr.author}</span>}

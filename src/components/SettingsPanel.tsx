@@ -14,7 +14,7 @@ type RuleSection = 'mine' | 'others' | 'both'
 /** Where to open settings: a tab, and optionally a section or setting on it to scroll to and highlight. */
 export type SettingsTarget = { tab: Tab; section?: RuleSection | 'ratioWindow' }
 
-const PREFS: { key: Exclude<keyof Prefs, 'copilotChats'>; label: string; hint: string }[] = [
+const PREFS: { key: 'splitFollowsRatio' | 'linkedStacks' | 'newestFirst'; label: string; hint: string }[] = [
   {
     key: 'splitFollowsRatio',
     label: 'Split follows the ratio',
@@ -72,6 +72,12 @@ const RULES: { id: RuleSection; group: string; items: { key: keyof Rules; label:
       },
     ],
   },
+]
+
+// Card details that can be shown separately on my PRs and others'.
+const CARD_PREFS: { label: string; hint: string; mine: keyof Prefs; others: keyof Prefs }[] = [
+  { label: 'PR numbers', hint: 'Show the PR number after the ticket.', mine: 'numberMine', others: 'numberOthers' },
+  { label: 'Line changes', hint: 'Show the lines added (+) and removed (−) after the ticket.', mine: 'diffMine', others: 'diffOthers' },
 ]
 
 const CATEGORY_LABEL: Record<Category, string> = { team: 'Team', dev: 'Dev', nonDev: 'Lead' }
@@ -234,6 +240,21 @@ export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClo
             {PREFS.map((p) => (
               <Toggle key={p.key} label={p.label} hint={p.hint} checked={prefs[p.key]} onChange={(v) => setPrefs({ ...prefs, [p.key]: v })} />
             ))}
+            <section className="pref-group">
+              <h3>Cards</h3>
+              {CARD_PREFS.map((p) => (
+                <Row key={p.label} label={p.label} hint={p.hint}>
+                  <span className="side-toggles">
+                    {(['mine', 'others'] as const).map((side) => (
+                      <label key={side} className="side-toggle">
+                        {side === 'mine' ? 'My PRs' : 'Others’'}
+                        <input type="checkbox" className="switch" checked={prefs[p[side]]} onChange={(e) => setPrefs({ ...prefs, [p[side]]: e.target.checked })} />
+                      </label>
+                    ))}
+                  </span>
+                </Row>
+              ))}
+            </section>
             <section className="pref-group">
               <h3>Copilot chats</h3>
               <Toggle

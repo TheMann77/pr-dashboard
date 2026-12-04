@@ -822,6 +822,24 @@ a {
   border-radius: 4px;
   padding: 0 5px;
 }
+.pr-number,
+.diff {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.pr-number {
+  color: var(--muted);
+}
+.diff {
+  display: inline-flex;
+  gap: 4px;
+}
+.diff-add {
+  color: var(--green);
+}
+.diff-del {
+  color: var(--red);
+}
 .card-title {
   font-size: 13.5px;
   line-height: 1.35;
@@ -1520,6 +1538,20 @@ a {
 }
 .folder-btn {
   flex-shrink: 0;
+  white-space: nowrap;
+}
+.side-toggles {
+  display: flex;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.side-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-2);
+  cursor: pointer;
   white-space: nowrap;
 }
 .git-folders {

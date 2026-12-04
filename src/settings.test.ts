@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { config, defaultRules } from './config'
 import { DEFAULT_STATUSES, loadCustomStatuses, saveCustomStatuses, upsertStatus, type CustomCard } from './customCards'
-import { applySettings, defaultSettings, loadSettings, saveSettings, type Settings } from './settings'
+import { applySettings, defaultPrefs, defaultSettings, loadSettings, saveSettings, type Settings } from './settings'
 
 function stubStorage(initial: Record<string, string> = {}) {
   const store = new Map(Object.entries(initial))
@@ -24,7 +24,17 @@ describe('settings', () => {
 
   it('round-trips saved settings, including an emptied list', () => {
     stubStorage()
-    const s: Settings = { ...defaultSettings(), people: { alice: 'team' }, ignoredUsers: [], prefs: { splitFollowsRatio: false, linkedStacks: false, newestFirst: true, copilotChats: true } }
+    const s: Settings = { ...defaultSettings(), people: { alice: 'team' }, ignoredUsers: [], prefs: {
+        splitFollowsRatio: false,
+        linkedStacks: false,
+        newestFirst: true,
+        copilotChats: true,
+        numberMine: true,
+        numberOthers: false,
+        diffMine: false,
+        diffOthers: true,
+      },
+    }
     saveSettings(s)
     expect(loadSettings()).toEqual(s)
   })
@@ -33,7 +43,7 @@ describe('settings', () => {
     const limits = { ratioWindowWorkingDays: 3, thresholds: { team: { green: 1 } } }
     stubStorage({ 'pr-dashboard.settings.v1': JSON.stringify({ people: {}, ignoredUsers: [], rules: { botThreads: false }, limits }) })
     const s = loadSettings()
-    expect(s.prefs).toEqual({ splitFollowsRatio: true, linkedStacks: true, newestFirst: false, copilotChats: false })
+    expect(s.prefs).toEqual(defaultPrefs())
     expect(s.rules).toEqual({ ...defaultRules, botThreads: false })
     expect(s.limits.ratioWindowWorkingDays).toBe(3)
     expect(s.limits.inactivityDays).toEqual(config.inactivityDays)

@@ -66,6 +66,9 @@ export interface PullRequest {
   requestedReviewers: string[]
   // I've started a review that isn't submitted yet (only visible to me). Missing in older cached entries.
   pendingReview?: boolean
+  // Lines added and removed. Missing in older cached entries.
+  additions?: number
+  deletions?: number
   reviews: Review[]
   threads: Thread[]
   comments: Comment[]

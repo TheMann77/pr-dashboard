@@ -10,6 +10,11 @@ export interface Prefs {
   newestFirst: boolean
   // Show my Copilot app chats for tickets that don't have a PR yet, read from the local .copilot folder.
   copilotChats: boolean
+  // Show the PR number and the lines added/removed on PR cards, separately for my PRs and others'.
+  numberMine: boolean
+  numberOthers: boolean
+  diffMine: boolean
+  diffOthers: boolean
 }
 
 /** Numeric settings: the ratio window and colour thresholds. */
@@ -26,7 +31,16 @@ export interface Settings {
 
 const STORAGE_KEY = 'pr-dashboard.settings.v1'
 
-export const defaultPrefs = (): Prefs => ({ splitFollowsRatio: true, linkedStacks: true, newestFirst: false, copilotChats: false })
+export const defaultPrefs = (): Prefs => ({
+  splitFollowsRatio: true,
+  linkedStacks: true,
+  newestFirst: false,
+  copilotChats: false,
+  numberMine: false,
+  numberOthers: false,
+  diffMine: false,
+  diffOthers: false,
+})
 
 export const defaultLimits = (): Limits => ({
   ratioWindowWorkingDays: config.ratioWindowWorkingDays,

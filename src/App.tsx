@@ -147,6 +147,8 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           chats={chats}
           prChats={chatsInPrs}
           onConnectChats={copilot.needsConnect ? copilot.connect : undefined}
+          showNumber={settings.prefs.numberMine}
+          showDiff={settings.prefs.diffMine}
         />
         {!stacked && <div className={`divider ${atDot ? 'from-dot' : ''}`} style={{ left: `${split}%` }} />}
         <PrColumn
@@ -161,6 +163,8 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           onEdit={(card) => setEditing({ column: card.column, card })}
           onSettings={() => setSettingsOpen({ tab: 'rules', section: 'others' })}
           prChats={chatsInPrs}
+          showNumber={settings.prefs.numberOthers}
+          showDiff={settings.prefs.diffOthers}
         />
       </main>
       <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} onSettings={() => setSettingsOpen({ tab: 'people' })} />

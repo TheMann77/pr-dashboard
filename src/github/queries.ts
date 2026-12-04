@@ -10,7 +10,7 @@ export const SUMMARY_QUERY = (repos: string[], me: string, windowStart: string) 
     repo${i}: repository(owner: "${owner}", name: "${name}") {
       latest: pullRequests(first: 50, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { number title } }
       open: pullRequests(first: 100, states: OPEN, orderBy: { field: CREATED_AT, direction: DESC }) {
-        nodes { number isDraft isInMergeQueue mergeable assignees(first: 10) { nodes { login } } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } myPending: reviews(first: 1, states: PENDING, author: "${me}") { totalCount } updatedAt baseRefName headRefName author { login } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } }
+        nodes { number isDraft isInMergeQueue mergeable assignees(first: 10) { nodes { login } } reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } myPending: reviews(first: 1, states: PENDING, author: "${me}") { totalCount } updatedAt additions deletions baseRefName headRefName author { login } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } }
       }
     }`
     })
