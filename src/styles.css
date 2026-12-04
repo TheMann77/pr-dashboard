@@ -568,17 +568,18 @@ a {
   transform: translateY(-1px);
   background: var(--card-hover);
 }
+/* --a: the accent of a Copilot chat that lifted the card's emphasis; otherwise the status colour. */
 .card.action {
   padding-left: 9px;
-  border-color: color-mix(in srgb, var(--s) 65%, var(--border));
-  border-left: 4px solid var(--s);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--s) 14%, var(--card)), var(--card) 55%);
+  border-color: color-mix(in srgb, var(--a, var(--s)) 65%, var(--border));
+  border-left: 4px solid var(--a, var(--s));
+  background: linear-gradient(100deg, color-mix(in srgb, var(--a, var(--s)) 14%, var(--card)), var(--card) 55%);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--s) 30%, transparent),
-    0 6px 28px -6px color-mix(in srgb, var(--s) 55%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--a, var(--s)) 30%, transparent),
+    0 6px 28px -6px color-mix(in srgb, var(--a, var(--s)) 55%, transparent);
 }
 .card.action:hover {
-  background: linear-gradient(100deg, color-mix(in srgb, var(--s) 20%, var(--card-hover)), var(--card-hover) 55%);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--a, var(--s)) 20%, var(--card-hover)), var(--card-hover) 55%);
 }
 /* Fade the contents rather than the whole card, so the background stays mostly solid over the ratio graph. */
 .card.dim {

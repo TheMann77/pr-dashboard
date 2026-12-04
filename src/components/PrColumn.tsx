@@ -4,7 +4,7 @@ import type { ChatCard, PrChat } from '../copilot/chats'
 import { isBuiltinStatus, statusEmphasis, statusLabel, type CustomCard } from '../customCards'
 import { columnItems, type StackEntry } from '../logic/columnItems'
 import { relativeTime } from '../logic/dates'
-import type { Card } from '../logic/dashboard'
+import { EMPHASIS_ORDER, type Card } from '../logic/dashboard'
 import { prKey } from '../logic/stacks'
 import { STATUS_LABEL } from '../logic/status'
 
@@ -200,8 +200,19 @@ function ChatCardView({ chat, now, on }: { chat: ChatCard; now: Date; on: string
 
 function PrCard({ card, now, showAuthor, on, chats }: { card: Card; now: Date; showAuthor?: boolean; on: string | null; chats: PrChat[] }) {
   const { pr } = card
+  // A chat that needs more attention than the PR lifts the card to its emphasis, accented in the chat's colour.
+  const raisedBy = chats
+    .filter((c) => EMPHASIS_ORDER[c.status.emphasis] < EMPHASIS_ORDER[card.emphasis])
+    .sort((a, b) => EMPHASIS_ORDER[a.status.emphasis] - EMPHASIS_ORDER[b.status.emphasis])[0]
+  const emphasis = raisedBy?.status.emphasis ?? card.emphasis
   return (
-    <a className={`card ${card.emphasis} status-${card.status}`} href={pr.url} target="_blank" rel="noreferrer">
+    <a
+      className={`card ${emphasis} status-${card.status}`}
+      style={raisedBy ? ({ '--a': raisedBy.status.colour } as React.CSSProperties) : undefined}
+      href={pr.url}
+      target="_blank"
+      rel="noreferrer"
+    >
       <div className="card-top">
         <span className="ticket mono">{card.ticket ?? `#${pr.number}`}</span>
         {pr.repo !== config.repos[0] && <span className="repo-tag">{repoShort(pr.repo)}</span>}
