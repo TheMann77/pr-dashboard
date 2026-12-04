@@ -673,10 +673,10 @@ a {
 .card.custom:focus-visible {
   outline: 1px solid var(--s);
 }
-/* A Copilot chat on a PR's branch: an inset strip inside the PR card. One that needs me stays bright on a faded card. */
+/* A Copilot chat on a PR's branch: an inset pill inside the PR card. One that needs me stays bright on a faded card. */
 .pr-chats {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 4px;
   margin: 1px -4px -3px;
 }
@@ -697,13 +697,6 @@ a {
   flex: none;
   width: 12px;
   height: 12px;
-}
-.pr-chat-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .pr-chat .chip {
   font-size: 10px;

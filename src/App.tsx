@@ -24,6 +24,7 @@ import { chatCards, prChats } from './copilot/chats'
 import { useCopilotChats } from './copilot/useCopilotChats'
 import { resetDetailCache } from './github/fetchDashboard'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
+import { prKey } from './logic/stacks'
 import { applySettings, loadSettings, saveSettings, type Settings } from './settings'
 
 const CARD_MIN_WIDTH = 250
@@ -97,7 +98,12 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
   const chatsInPrs = useMemo(
     () =>
       data && copilot.chats
-        ? prChats(copilot.chats, { repos: config.repos, ticketPrefix: cfg.ticketPrefix, openBranches: data.openBranches })
+        ? prChats(copilot.chats, {
+            repos: config.repos,
+            ticketPrefix: cfg.ticketPrefix,
+            openBranches: data.openBranches,
+            prTickets: new Map([...data.myGroups, ...data.otherGroups].flat().map((c) => [prKey(c.pr.repo, c.pr.number), c.ticket])),
+          })
         : undefined,
     [data, copilot.chats, cfg.ticketPrefix],
   )

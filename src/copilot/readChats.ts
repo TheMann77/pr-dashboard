@@ -155,11 +155,16 @@ export async function readChats(dir: FileSystemDirectoryHandle, gitRoots: FileSy
       repoPath: String(repoPath ?? ''),
     }),
   )
-  // Chats without a PR yet, or with one that's still open.
-  const candidates = chats.filter((c) => (!c.hasPr || c.openPrNumber !== null) && !['main', 'master', c.defaultBranch].includes(c.branch))
+  // Chats without a PR yet, or with one that's still open. Chats on the default branch (e.g. reviews run from the main
+  // checkout) can show on a PR for their ticket, but its unpushed changes aren't theirs.
+  const isDefault = (c: CopilotChat) => ['main', 'master', c.defaultBranch].includes(c.branch)
+  const candidates = chats.filter((c) => !c.hasPr || c.openPrNumber !== null)
   await Promise.all(
     candidates.map(async (c) => {
-      const [flags, unpushed] = await Promise.all([readLogFlags(dir, c.sessionId), gitUnpushed(gitRoots, c.repoPath, c.branch)])
+      const [flags, unpushed] = await Promise.all([
+        readLogFlags(dir, c.sessionId),
+        isDefault(c) ? false : gitUnpushed(gitRoots, c.repoPath, c.branch),
+      ])
       c.needsInput = flags.needsInput
       c.running ||= flags.running
       c.unpushed = unpushed ?? flags.unpushed

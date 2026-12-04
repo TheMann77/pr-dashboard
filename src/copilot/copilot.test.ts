@@ -268,7 +268,7 @@ describe('prChats', () => {
 
   it('puts a busy chat or one with local changes in the card of the PR on its branch', () => {
     expect(prChats([chat({ unpushed: true })], opts)).toEqual(
-      new Map([['org/app#7', [{ id: 's', description: 'Do a thing', branch: 'feat/PDJB-100-first', status: CHAT_STATUS.inProgress, notes: ['unpushed commits'] }]]]),
+      new Map([['org/app#7', [{ id: 's', description: 'PDJB-100: Do a thing', branch: 'feat/PDJB-100-first', status: CHAT_STATUS.inProgress, notes: ['unpushed commits'] }]]]),
     )
     expect(prChats([chat({ needsInput: true })], opts).get('org/app#7')?.[0].status).toBe(CHAT_STATUS.needsInput)
     expect(prChats([chat({ running: true, uncommitted: true })], opts).get('org/app#7')?.[0].status).toBe(CHAT_STATUS.waiting)
@@ -278,5 +278,17 @@ describe('prChats', () => {
     expect([...prChats([chat({ branch: 'renamed', hasPr: true, openPrNumber: 7, running: true })], opts).keys()]).toEqual(['org/app#7'])
     expect(prChats([chat({})], opts).size).toBe(0)
     expect(prChats([chat({ branch: 'other', running: true })], opts).size).toBe(0)
+  })
+
+  it('puts a busy chat on the default branch on the open PRs for the ticket in its name, preferring its own repo', () => {
+    const prTickets = new Map([['org/app#7', 'PDJB-100'], ['org/infra#3', 'PDJB-100'], ['org/infra#4', 'PDJB-200'], ['org/app#8', null]])
+    const all = { ...opts, repos: ['org/app', 'org/infra'], prTickets }
+    const review = chat({ name: 'Review PDJB-100 county label fix', branch: 'main', running: true, uncommitted: true })
+    expect(prChats([review], all)).toEqual(
+      new Map([['org/app#7', [{ id: 's', description: 'Review PDJB-100 county label fix', branch: 'main', status: CHAT_STATUS.waiting, notes: [] }]]]),
+    )
+    expect([...prChats([{ ...review, repo: 'org/other' }], { ...all, repos: [...all.repos, 'org/other'] }).keys()]).toEqual(['org/app#7', 'org/infra#3'])
+    expect(prChats([{ ...review, running: false }], all).size).toBe(0)
+    expect(prChats([{ ...review, name: 'Review county label fix' }], all).size).toBe(0)
   })
 })

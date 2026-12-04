@@ -234,10 +234,9 @@ function PrCard({ card, now, showAuthor, on, chats }: { card: Card; now: Date; s
               key={c.id}
               className={`pr-chat ${c.status.emphasis}`}
               style={{ '--s': c.status.colour } as React.CSSProperties}
-              title={['Copilot chat', c.branch, ...c.notes].join(' · ')}
+              title={['Copilot chat', c.description, c.branch, ...c.notes].join(' · ')}
             >
               <Bot className="chat-icon" aria-label="Copilot chat" />
-              <span className="pr-chat-name">{c.description}</span>
               <span className="chip">{c.status.label}</span>
             </div>
           ))}
