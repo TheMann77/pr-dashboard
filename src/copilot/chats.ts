@@ -33,7 +33,11 @@ export interface ChatCard {
   branch: string
   status: CustomStatus
   createdAt: string
-  // The open PR ("owner/repo#123") whose branch this chat's branch was made from, if any.
+  // Chats branched from each other form a chain. chainRoot is the chat at the bottom of it (its own id if it wasn't made
+  // from another chat's branch) and depth how many chats are below this one. stackedOn is the open PR ("owner/repo#123")
+  // whose branch the bottom chat was made from, if any.
+  chainRoot: string
+  depth: number
   stackedOn: string | null
 }
 
@@ -43,7 +47,7 @@ export const chatStatus = (c: Pick<CopilotChat, 'needsInput' | 'running'>): Chat
 /**
  * Chats for the dashboard's repos with a ticket in their name, that are on a branch of their own without a PR yet
  * (one the chat opened, or any open PR from the same branch). A PR for the same ticket on another branch doesn't
- * count, since a ticket can have several PRs.
+ * count, since a ticket can have several PRs. Chats made from another shown chat's branch are chained onto it.
  */
 export function chatCards(
   chats: CopilotChat[],
@@ -52,7 +56,7 @@ export function chatCards(
   const lower = (s: string) => s.toLowerCase()
   const repoSet = new Set(repos.map(lower))
   const prByHead = new Map(openBranches.map((b) => [`${lower(b.repo)}:${b.headRef}`, `${b.repo}#${b.number}`]))
-  return chats.flatMap((c) => {
+  const shown = chats.flatMap((c) => {
     if (!repoSet.has(lower(c.repo)) || c.hasPr || prByHead.has(`${lower(c.repo)}:${c.branch}`)) return []
     if (['main', 'master', lower(c.defaultBranch)].includes(lower(c.branch))) return []
     const { ticket, title } = parseTitle(c.name.trim(), ticketPrefix)
@@ -66,9 +70,21 @@ export function chatCards(
         branch: c.branch,
         status: CHAT_STATUS[chatStatus(c)],
         createdAt: c.createdAt,
-        stackedOn: prByHead.get(`${lower(c.repo)}:${c.baseBranch.replace(/^origin\//, '')}`) ?? null,
+        base: `${lower(c.repo)}:${c.baseBranch.replace(/^origin\//, '')}`,
       },
     ]
+  })
+  const byBranch = new Map(shown.map((c) => [`${lower(c.repo)}:${c.branch}`, c]))
+  return shown.map(({ base, ...card }) => {
+    let bottom = { ...card, base }
+    let depth = 0
+    const seen = new Set([card.id])
+    for (let below = byBranch.get(base); below && !seen.has(below.id); below = byBranch.get(below.base)) {
+      seen.add(below.id)
+      bottom = below
+      depth++
+    }
+    return { ...card, chainRoot: bottom.id, depth, stackedOn: prByHead.get(bottom.base) ?? null }
   })
 }
 

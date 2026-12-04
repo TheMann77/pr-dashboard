@@ -3,8 +3,12 @@ import { statusEmphasis, type CustomCard } from '../customCards'
 import { EMPHASIS_ORDER, type Card } from './dashboard'
 import { toMs } from './dates'
 
-// A PR group's chats are Copilot chats branched from one of its PRs, shown on top of the stack.
-export type ColumnItem = { kind: 'prs'; cards: Card[]; chats: ChatCard[] } | { kind: 'custom'; card: CustomCard } | { kind: 'chat'; chat: ChatCard }
+// A PR group's chats are Copilot chats branched from one of its PRs (directly or via other chats), shown on top of the
+// stack. A chats item is a chain of chats that isn't on a PR in this column. Both list chats tip first.
+export type ColumnItem =
+  | { kind: 'prs'; cards: Card[]; chats: ChatCard[] }
+  | { kind: 'custom'; card: CustomCard }
+  | { kind: 'chats'; chats: ChatCard[] }
 
 type Key = [number, number]
 
@@ -18,11 +22,11 @@ export function columnItems(groups: Card[][], custom: CustomCard[], newestFirst 
   const chatKey = (chat: ChatCard): Key => [EMPHASIS_ORDER[chat.status.emphasis], toMs(chat.createdAt)]
   const groupOf = new Map(groups.flatMap((cards, i) => cards.map((c): [string, number] => [`${c.pr.repo}#${c.pr.number}`, i])))
   const stacked = groups.map((): ChatCard[] => [])
-  const loose: ChatCard[] = []
-  for (const chat of chats) {
+  const chains = new Map<string, ChatCard[]>()
+  for (const chat of [...chats].sort((a, b) => b.depth - a.depth || toMs(b.createdAt) - toMs(a.createdAt))) {
     const i = chat.stackedOn === null ? undefined : groupOf.get(chat.stackedOn)
-    if (i === undefined) loose.push(chat)
-    else stacked[i].push(chat)
+    if (i !== undefined) stacked[i].push(chat)
+    else chains.set(chat.chainRoot, [...(chains.get(chat.chainRoot) ?? []), chat])
   }
   const keyed: { item: ColumnItem; key: Key }[] = [
     ...groups.map((cards, i) => ({
@@ -33,7 +37,7 @@ export function columnItems(groups: Card[][], custom: CustomCard[], newestFirst 
       ].sort(better)[0] ?? [3, 0],
     })),
     ...custom.map((card) => ({ item: { kind: 'custom' as const, card }, key: [EMPHASIS_ORDER[statusEmphasis(card.status)], toMs(card.createdAt)] as Key })),
-    ...loose.map((chat) => ({ item: { kind: 'chat' as const, chat }, key: chatKey(chat) })),
+    ...[...chains.values()].map((chain) => ({ item: { kind: 'chats' as const, chats: chain }, key: chain.map(chatKey).sort(better)[0] })),
   ]
   return keyed.sort((a, b) => better(a.key, b.key)).map((k) => k.item)
 }

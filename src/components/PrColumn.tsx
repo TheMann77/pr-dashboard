@@ -60,7 +60,21 @@ export function PrColumn({
       <div className="card-grid">
         {count === 0 && <div className="empty">Nothing here 🎉</div>}
         {columnItems(visible, custom, newestFirst, chats).map((item) => {
-          if (item.kind === 'chat') return <ChatCardView key={item.chat.id} chat={item.chat} now={now} />
+          if (item.kind === 'chats')
+            return item.chats.length === 1 ? (
+              <ChatCardView key={item.chats[0].id} chat={item.chats[0]} now={now} />
+            ) : (
+              <div
+                key={item.chats[0].id}
+                className="stack"
+                style={{ gridRow: `span ${item.chats.length}` }}
+                title={`Stack of ${item.chats.length} Copilot chats`}
+              >
+                {item.chats.map((chat) => (
+                  <ChatCardView key={chat.id} chat={chat} now={now} />
+                ))}
+              </div>
+            )
           if (item.kind === 'custom') return <CustomCardView key={item.card.id} card={item.card} now={now} onEdit={onEdit} />
           const g = item.cards
           return g.length === 1 && item.chats.length === 0 ? (

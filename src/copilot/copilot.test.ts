@@ -113,6 +113,8 @@ describe('chatCards', () => {
         branch: 'feat/PDJB-100-thing',
         status: CHAT_STATUS.inProgress,
         createdAt: '2026-12-01T00:00:00Z',
+        chainRoot: 's',
+        depth: 0,
         stackedOn: null,
       },
     ])
@@ -136,6 +138,29 @@ describe('chatCards', () => {
     expect(stackedOn('origin/feat/PDJB-100-first')).toBe('org/app#7')
     expect(stackedOn('feat/PDJB-100-first')).toBe('org/app#7')
     expect(stackedOn('origin/main')).toBeNull()
+  })
+
+  it('chains chats made from each other, down to the PR under the bottom one', () => {
+    const chain = (bottomBase: string) =>
+      chatCards(
+        [
+          chat({ sessionId: 'top', branch: 'feat/PDJB-100-c', baseBranch: 'feat/PDJB-100-b' }),
+          chat({ sessionId: 'mid', branch: 'feat/PDJB-100-b', baseBranch: 'origin/feat/PDJB-100-a' }),
+          chat({ sessionId: 'bottom', branch: 'feat/PDJB-100-a', baseBranch: bottomBase }),
+        ],
+        opts,
+      ).map((c) => [c.id, c.chainRoot, c.depth, c.stackedOn])
+    expect(chain('feat/PDJB-100-first')).toEqual([
+      ['top', 'bottom', 2, 'org/app#7'],
+      ['mid', 'bottom', 1, 'org/app#7'],
+      ['bottom', 'bottom', 0, 'org/app#7'],
+    ])
+    expect(chain('main').map(([, , , pr]) => pr)).toEqual([null, null, null])
+  })
+
+  it('survives chats branched from each other in a loop', () => {
+    const loop = [chat({ sessionId: 'a', branch: 'x', baseBranch: 'y' }), chat({ sessionId: 'b', branch: 'y', baseBranch: 'x' })]
+    expect(chatCards(loop, opts).map((c) => c.id)).toEqual(['a', 'b'])
   })
 
   it('shows input needed over Copilot working', () => {
