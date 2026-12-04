@@ -148,7 +148,15 @@ interface Props {
   // Logins seen on the dashboard (open PR authors and people I've reviewed), offered as quick adds.
   seen: string[]
   me?: string
-  chats: { supported: boolean; folderName: string | null; error: string | null; choose: () => void }
+  chats: {
+    supported: boolean
+    folderName: string | null
+    error: string | null
+    choose: () => void
+    gitFolders: string[]
+    addGitFolder: () => void
+    removeGitFolder: (index: number) => void
+  }
   target?: SettingsTarget
   onSave: (s: Settings) => void
   onClose: () => void
@@ -232,7 +240,7 @@ export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClo
                 label="Show Copilot chats"
                 hint={
                   chats.supported
-                    ? 'Show Copilot app chats named after a ticket that has no PR yet in My PRs. Read-only: the dashboard can never change your chats.'
+                    ? 'Show Copilot app chats named after a ticket that has no PR yet in My PRs, and chats on a PR’s branch inside its card while they need input, are running or have changes that aren’t pushed. Read-only: the dashboard can never change your chats.'
                     : 'Needs Chrome or Edge, which can give a website read-only access to a folder.'
                 }
                 checked={prefs.copilotChats}
@@ -244,6 +252,26 @@ export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClo
                   <button className="btn-ghost folder-btn" onClick={chats.choose} title="Choose the folder (read-only access)">
                     {chats.folderName ? `${chats.folderName} · Change` : 'Choose folder'}
                   </button>
+                </Row>
+              )}
+              {chats.supported && (
+                <Row
+                  label="Git folders (optional)"
+                  hint="The folder holding your repos (e.g. C:\Users\you\IdeaProjects), or each repo’s folder, to tell exactly when a chat has unpushed commits. Without it, the chat’s log is used to guess. Read-only."
+                >
+                  <span className="git-folders">
+                    {chats.gitFolders.map((name, i) => (
+                      <span key={name} className="git-folder">
+                        {name}
+                        <button onClick={() => chats.removeGitFolder(i)} title={`Stop using ${name}`} aria-label={`Remove ${name}`}>
+                          ✕
+                        </button>
+                      </span>
+                    ))}
+                    <button className="btn-ghost folder-btn" onClick={chats.addGitFolder} title="Add a folder (read-only access)">
+                      Add folder
+                    </button>
+                  </span>
                 </Row>
               )}
             </section>

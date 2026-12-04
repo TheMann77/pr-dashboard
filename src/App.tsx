@@ -20,7 +20,7 @@ import { RatioGraph } from './components/RatioGraph'
 import { RatioSlider } from './components/RatioSlider'
 import { SettingsPanel, type SettingsTarget } from './components/SettingsPanel'
 import { TokenGate } from './components/TokenGate'
-import { chatCards } from './copilot/chats'
+import { chatCards, prChats } from './copilot/chats'
 import { useCopilotChats } from './copilot/useCopilotChats'
 import { resetDetailCache } from './github/fetchDashboard'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
@@ -94,6 +94,13 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         : [],
     [data, copilot.chats, cfg.ticketPrefix],
   )
+  const chatsInPrs = useMemo(
+    () =>
+      data && copilot.chats
+        ? prChats(copilot.chats, { repos: config.repos, ticketPrefix: cfg.ticketPrefix, openBranches: data.openBranches })
+        : undefined,
+    [data, copilot.chats, cfg.ticketPrefix],
+  )
   const seen = [
     ...(data?.leaderboard.map((e) => e.login) ?? []),
     ...(data?.otherGroups.flat().filter((c) => !c.pr.authorIsBot).map((c) => c.pr.author) ?? []),
@@ -132,6 +139,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           onEdit={(card) => setEditing({ column: card.column, card })}
           onSettings={() => setSettingsOpen({ tab: 'rules', section: 'mine' })}
           chats={chats}
+          prChats={chatsInPrs}
           onConnectChats={copilot.needsConnect ? copilot.connect : undefined}
         />
         {!stacked && <div className={`divider ${atDot ? 'from-dot' : ''}`} style={{ left: `${split}%` }} />}
@@ -146,6 +154,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           onAdd={() => setEditing({ column: 'others' })}
           onEdit={(card) => setEditing({ column: card.column, card })}
           onSettings={() => setSettingsOpen({ tab: 'rules', section: 'others' })}
+          prChats={chatsInPrs}
         />
       </main>
       <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} onSettings={() => setSettingsOpen({ tab: 'people' })} />

@@ -1,10 +1,11 @@
 import { Bot, CornerLeftDown, ExternalLink, Plus, Settings } from 'lucide-react'
 import { config } from '../config'
-import type { ChatCard } from '../copilot/chats'
+import type { ChatCard, PrChat } from '../copilot/chats'
 import { isBuiltinStatus, statusEmphasis, statusLabel, type CustomCard } from '../customCards'
 import { columnItems, type StackEntry } from '../logic/columnItems'
 import { relativeTime } from '../logic/dates'
 import type { Card } from '../logic/dashboard'
+import { prKey } from '../logic/stacks'
 import { STATUS_LABEL } from '../logic/status'
 
 const repoShort = (repo: string) => repo.split('/')[1].replace(/^prsdb-/, '')
@@ -21,6 +22,7 @@ export function PrColumn({
   onEdit,
   onSettings,
   chats = [],
+  prChats = new Map(),
   onConnectChats,
 }: {
   title: string
@@ -34,6 +36,8 @@ export function PrColumn({
   onEdit: (card: CustomCard) => void
   onSettings: () => void
   chats?: ChatCard[]
+  // Copilot chats shown inside PR cards, by PR.
+  prChats?: Map<string, PrChat[]>
   onConnectChats?: () => void
 }) {
   const cards = groups.flat().filter((c) => !c.linked)
@@ -41,7 +45,8 @@ export function PrColumn({
   const actionCount =
     cards.filter((c) => c.emphasis === 'action').length +
     custom.filter((c) => statusEmphasis(c.status) === 'action').length +
-    chats.filter((c) => c.status.emphasis === 'action').length
+    chats.filter((c) => c.status.emphasis === 'action').length +
+    cards.filter((c) => c.emphasis !== 'action' && prChats.get(prKey(c.pr.repo, c.pr.number))?.some((p) => p.status.emphasis === 'action')).length
   const entryKey = (e: StackEntry) => (e.kind === 'chat' ? e.chat.id : `${e.card.pr.repo}#${e.card.pr.number}`)
   const renderEntry = (e: StackEntry) =>
     e.kind === 'chat' ? (
@@ -49,7 +54,7 @@ export function PrColumn({
     ) : e.card.linked ? (
       <LinkedCard key={entryKey(e)} card={e.card} author={showAuthor ? 'Me' : e.card.pr.author} on={e.on} />
     ) : (
-      <PrCard key={entryKey(e)} card={e.card} now={now} showAuthor={showAuthor} on={e.on} />
+      <PrCard key={entryKey(e)} card={e.card} now={now} showAuthor={showAuthor} on={e.on} chats={prChats.get(entryKey(e)) ?? []} />
     )
   return (
     <section className="column">
@@ -69,7 +74,7 @@ export function PrColumn({
       </div>
       <div className="card-grid">
         {count === 0 && <div className="empty">Nothing here 🎉</div>}
-        {columnItems(groups, custom, newestFirst, chats).map((item) => {
+        {columnItems(groups, custom, newestFirst, chats, prChats).map((item) => {
           if (item.kind === 'custom') return <CustomCardView key={item.card.id} card={item.card} now={now} onEdit={onEdit} />
           const entries = showLinked ? item.entries : item.entries.filter((e) => !(e.kind === 'pr' && e.card.linked))
           if (entries.length === 1) return renderEntry(entries[0])
@@ -193,7 +198,7 @@ function ChatCardView({ chat, now, on }: { chat: ChatCard; now: Date; on: string
   )
 }
 
-function PrCard({ card, now, showAuthor, on }: { card: Card; now: Date; showAuthor?: boolean; on: string | null }) {
+function PrCard({ card, now, showAuthor, on, chats }: { card: Card; now: Date; showAuthor?: boolean; on: string | null; chats: PrChat[] }) {
   const { pr } = card
   return (
     <a className={`card ${card.emphasis} status-${card.status}`} href={pr.url} target="_blank" rel="noreferrer">
@@ -222,6 +227,22 @@ function PrCard({ card, now, showAuthor, on }: { card: Card; now: Date; showAuth
           {relativeTime(pr.createdAt, now)}
         </span>
       </div>
+      {chats.length > 0 && (
+        <div className="pr-chats">
+          {chats.map((c) => (
+            <div
+              key={c.id}
+              className={`pr-chat ${c.status.emphasis}`}
+              style={{ '--s': c.status.colour } as React.CSSProperties}
+              title={['Copilot chat', c.branch, ...c.notes].join(' · ')}
+            >
+              <Bot className="chat-icon" aria-label="Copilot chat" />
+              <span className="pr-chat-name">{c.description}</span>
+              <span className="chip">{c.status.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </a>
   )
 }

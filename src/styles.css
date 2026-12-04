@@ -673,6 +673,59 @@ a {
 .card.custom:focus-visible {
   outline: 1px solid var(--s);
 }
+/* A Copilot chat on a PR's branch: an inset strip inside the PR card. One that needs me stays bright on a faded card. */
+.pr-chats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 1px -4px -3px;
+}
+.pr-chat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 4px 3px 7px;
+  border-radius: 7px;
+  border-left: 2px solid var(--s);
+  background: color-mix(in srgb, var(--s) 8%, var(--bg-raised));
+  font-size: 12px;
+  color: var(--text-2);
+  transition: opacity 0.2s;
+}
+.pr-chat .chat-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.pr-chat-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-chat .chip {
+  font-size: 10px;
+  padding: 1px 7px;
+}
+.pr-chat.action {
+  color: var(--text);
+  background: color-mix(in srgb, var(--s) 16%, var(--bg-raised));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--s) 40%, transparent);
+}
+.pr-chat.dim {
+  opacity: 0.6;
+}
+.card.dim > .pr-chats {
+  opacity: 1;
+}
+.card.dim .pr-chat:not(.action) {
+  opacity: 0.42;
+}
+.card.dim:hover .pr-chat {
+  opacity: 0.9;
+}
 /* Copilot chats: the bot icon in the status colour marks them out from PRs. */
 .chat-icon {
   width: 14px;
@@ -1475,6 +1528,36 @@ a {
   flex-shrink: 0;
   white-space: nowrap;
 }
+.git-folders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 60%;
+}
+.git-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.git-folder button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 10px;
+  cursor: pointer;
+  padding: 0 3px;
+}
+.git-folder button:hover {
+  color: var(--text);
+}
 .btn-ghost.danger {
   color: var(--red);
 }
@@ -1490,6 +1573,11 @@ a {
 /* Short screens (e.g. laptops): tighten the header, slider and leaderboard so the PR columns get the height, and
    make cards more compact. Widths are unchanged. --rg-top tracks the slider padding plus the row gap. */
 @media (max-height: 820px) {
+  .pr-chat {
+    padding: 2px 4px 2px 6px;
+    font-size: 11px;
+  }
+
   .app {
     gap: 8px;
     padding: 10px 24px 10px;

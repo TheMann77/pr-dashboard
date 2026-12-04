@@ -13,8 +13,15 @@ export interface CopilotChat {
   defaultBranch: string
   createdAt: string
   hasPr: boolean
+  // The PR the chat opened, if it's still open.
+  openPrNumber: number | null
   running: boolean
   needsInput: boolean
+  // Local changes that aren't on GitHub yet: changes not committed, and commits not pushed.
+  uncommitted: boolean
+  unpushed: boolean
+  // The repo's main checkout on this computer.
+  repoPath: string
 }
 
 export type ChatStatus = 'needsInput' | 'waiting' | 'inProgress'
@@ -91,6 +98,40 @@ export function chatCards(
   })
 }
 
+/** A chat working on an open PR's branch, shown inside that PR's card while it's doing something or has local changes. */
+export interface PrChat {
+  id: string
+  description: string
+  branch: string
+  status: CustomStatus
+  // Why it's shown besides its status, e.g. 'unpushed commits'.
+  notes: string[]
+}
+
+/**
+ * Chats on an open PR's branch (the PR the chat opened, or any open PR from the same branch), keyed by the PR
+ * ("owner/repo#123"). Only chats that need input, are running, or have changes that aren't pushed are included.
+ */
+export function prChats(
+  chats: CopilotChat[],
+  { repos, ticketPrefix, openBranches }: { repos: string[]; ticketPrefix: string; openBranches: OpenBranch[] },
+): Map<string, PrChat[]> {
+  const lower = (s: string) => s.toLowerCase()
+  const repoSet = new Set(repos.map(lower))
+  const prByHead = new Map(openBranches.map((b) => [`${lower(b.repo)}:${b.headRef}`, `${b.repo}#${b.number}`]))
+  const prByNumber = new Map(openBranches.map((b) => [`${lower(b.repo)}#${b.number}`, `${b.repo}#${b.number}`]))
+  const out = new Map<string, PrChat[]>()
+  for (const c of [...chats].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    if (!repoSet.has(lower(c.repo)) || ['main', 'master', lower(c.defaultBranch)].includes(lower(c.branch))) continue
+    const pr = prByHead.get(`${lower(c.repo)}:${c.branch}`) ?? (c.openPrNumber === null ? undefined : prByNumber.get(`${lower(c.repo)}#${c.openPrNumber}`))
+    if (!pr || !(c.needsInput || c.running || c.unpushed || c.uncommitted)) continue
+    const { title } = parseTitle(c.name.trim(), ticketPrefix)
+    const notes = [c.unpushed && 'unpushed commits', c.uncommitted && 'uncommitted changes'].filter((n): n is string => !!n)
+    out.set(pr, [...(out.get(pr) ?? []), { id: c.sessionId, description: title || c.name, branch: c.branch, status: CHAT_STATUS[chatStatus(c)], notes }])
+  }
+  return out
+}
+
 const ASK_TOOLS = new Set(['ask_user'])
 
 /**
@@ -150,6 +191,51 @@ export function runningFromLog(log: string): boolean {
     }
   }
   return running
+}
+
+// Git commands that change what a branch points at locally, so leave commits to push.
+const GIT_CHANGES = new Set(['commit', 'rebase', 'merge', 'cherry-pick', 'reset', 'revert', 'am'])
+
+/** The git subcommands in a shell command line, in order: `git -C dir commit -m x; git push` gives commit, push. */
+export function gitSubcommands(command: string): string[] {
+  return command.split(/;|&&|\|\||\||\n/).flatMap((part) => {
+    const words = part.trim().replace(/^&\s*/, '').split(/\s+/)
+    if (words[0] !== 'git') return []
+    for (let i = 1; i < words.length; i++) {
+      if (words[i] === '-C' || words[i] === '-c') i++
+      else if (!words[i].startsWith('-')) return [words[i]]
+    }
+    return []
+  })
+}
+
+/**
+ * A guess, from a session's event log (or the tail of it), at whether Copilot has left commits unpushed: it ran a
+ * command that commits (or rebases, resets etc.) after its last successful push. Misses commits made outside the
+ * chat, so the branch's git refs are used instead when the dashboard can read them.
+ */
+export function unpushedFromLog(log: string): boolean {
+  const pending = new Map<string, string[]>()
+  let unpushed = false
+  for (const e of logEvents(log)) {
+    const d = e.data ?? {}
+    const id = d.toolCallId as string
+    if (e.type === 'tool.execution_start') {
+      const command = (d.arguments as { command?: unknown } | undefined)?.command
+      const subs = typeof command === 'string' ? gitSubcommands(command) : []
+      if (subs.some((s) => s === 'push' || GIT_CHANGES.has(s))) pending.set(id, subs)
+    } else if (e.type === 'tool.execution_complete' && pending.has(id)) {
+      const ok = d.success !== false && ((d.shellExecution as { exitCode?: number } | undefined)?.exitCode ?? 0) === 0
+      const subs = pending.get(id)!
+      // A failed command most likely failed at its last step, e.g. a commit with nothing to commit.
+      for (const s of ok || !GIT_CHANGES.has(subs[subs.length - 1]) ? subs : subs.slice(0, -1)) {
+        if (GIT_CHANGES.has(s)) unpushed = true
+        else if (s === 'push' && ok) unpushed = false
+      }
+      pending.delete(id)
+    }
+  }
+  return unpushed
 }
 
 function* logEvents(log: string): Generator<{ type?: string; data?: Record<string, unknown> }> {

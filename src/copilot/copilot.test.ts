@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import initSqlJs from 'sql.js'
 import { describe, expect, it } from 'vitest'
-import { awaitingInput, chatCards, CHAT_STATUS, runningFromLog, type CopilotChat } from './chats'
+import { awaitingInput, chatCards, CHAT_STATUS, gitSubcommands, prChats, runningFromLog, unpushedFromLog, type CopilotChat } from './chats'
+import { refSha, unpushedFromRefs } from './git'
 import { applyWal } from './wal'
 
 describe('applyWal', async () => {
@@ -103,6 +104,55 @@ describe('runningFromLog', () => {
   })
 })
 
+describe('unpushedFromLog', () => {
+  let n = 0
+  const run = (command: string, ok = true) => {
+    const id = `t${n++}`
+    return [
+      JSON.stringify({ type: 'tool.execution_start', data: { toolCallId: id, toolName: 'powershell', arguments: { command } } }),
+      JSON.stringify({ type: 'tool.execution_complete', data: { toolCallId: id, success: true, shellExecution: { exitCode: ok ? 0 : 1 } } }),
+    ].join('\n')
+  }
+
+  it('finds git subcommands past options, ignoring git words in arguments', () => {
+    expect(gitSubcommands('cd x; git -C C:\\repo --no-pager commit -m "then push"; git push -q && npm test')).toEqual(['commit', 'push'])
+    expect(gitSubcommands('git log --grep push')).toEqual(['log'])
+  })
+
+  it('is unpushed after a commit or rebase until a successful push', () => {
+    expect(unpushedFromLog(run('git add -A; git commit -m x'))).toBe(true)
+    expect(unpushedFromLog([run('git commit -m x'), run('git push')].join('\n'))).toBe(false)
+    expect(unpushedFromLog(run('git add -A; git commit -m x; git push'))).toBe(false)
+    expect(unpushedFromLog([run('git push'), run('git rebase origin/main')].join('\n'))).toBe(true)
+  })
+
+  it('stays unpushed when the push fails, and ignores a commit that failed', () => {
+    expect(unpushedFromLog(run('git commit -m x; git push', false))).toBe(true)
+    expect(unpushedFromLog(run('git add -A; git commit -m x', false))).toBe(false)
+  })
+})
+
+describe('git refs', () => {
+  const a = 'a'.repeat(40)
+  const b = 'b'.repeat(40)
+  const c = 'c'.repeat(40)
+
+  it('reads a ref from its own file, else packed-refs', () => {
+    expect(refSha(`${a}\n`, '', 'refs/heads/x')).toBe(a)
+    expect(refSha(null, `# pack-refs\n${b} refs/heads/y\n${c} refs/heads/x\n`, 'refs/heads/x')).toBe(c)
+    expect(refSha(null, '', 'refs/heads/x')).toBeNull()
+  })
+
+  it('is unpushed when the local branch has moved on from origin, but not when origin has moved on', () => {
+    const remoteLog = `${'0'.repeat(40)} ${a} Me <me> 1 +0000\tupdate by push\n${a} ${b} Me <me> 2 +0000\tfetch: fast-forward\n`
+    expect(unpushedFromRefs(b, b, remoteLog)).toBe(false)
+    expect(unpushedFromRefs(c, b, remoteLog)).toBe(true)
+    expect(unpushedFromRefs(a, b, remoteLog)).toBe(false)
+    expect(unpushedFromRefs(a, null, '')).toBe(true)
+    expect(unpushedFromRefs(null, b, remoteLog)).toBeNull()
+  })
+})
+
 describe('chatCards', () => {
   const chat = (over: Partial<CopilotChat>): CopilotChat => ({
     sessionId: 's',
@@ -113,8 +163,12 @@ describe('chatCards', () => {
     defaultBranch: 'main',
     createdAt: '2026-12-01T00:00:00Z',
     hasPr: false,
+    openPrNumber: null,
     running: false,
     needsInput: false,
+    uncommitted: false,
+    unpushed: false,
+    repoPath: 'C:\\code\\app',
     ...over,
   })
   const openBranches = [
@@ -189,5 +243,40 @@ describe('chatCards', () => {
     const status = (c: Partial<CopilotChat>) => chatCards([chat(c)], opts)[0].status
     expect(status({ needsInput: true, running: true })).toBe(CHAT_STATUS.needsInput)
     expect(status({ running: true })).toBe(CHAT_STATUS.waiting)
+  })
+})
+
+describe('prChats', () => {
+  const chat = (over: Partial<CopilotChat>): CopilotChat => ({
+    sessionId: 's',
+    name: 'PDJB-100: Do a thing',
+    repo: 'org/app',
+    branch: 'feat/PDJB-100-first',
+    baseBranch: 'origin/main',
+    defaultBranch: 'main',
+    createdAt: '2026-12-01T00:00:00Z',
+    hasPr: false,
+    openPrNumber: null,
+    running: false,
+    needsInput: false,
+    uncommitted: false,
+    unpushed: false,
+    repoPath: '',
+    ...over,
+  })
+  const opts = { repos: ['org/app'], ticketPrefix: 'PDJB', openBranches: [{ repo: 'org/app', number: 7, baseRef: 'main', headRef: 'feat/PDJB-100-first' }] }
+
+  it('puts a busy chat or one with local changes in the card of the PR on its branch', () => {
+    expect(prChats([chat({ unpushed: true })], opts)).toEqual(
+      new Map([['org/app#7', [{ id: 's', description: 'Do a thing', branch: 'feat/PDJB-100-first', status: CHAT_STATUS.inProgress, notes: ['unpushed commits'] }]]]),
+    )
+    expect(prChats([chat({ needsInput: true })], opts).get('org/app#7')?.[0].status).toBe(CHAT_STATUS.needsInput)
+    expect(prChats([chat({ running: true, uncommitted: true })], opts).get('org/app#7')?.[0].status).toBe(CHAT_STATUS.waiting)
+  })
+
+  it('finds the PR the chat opened even if the branch differs, and leaves out idle chats and other PRs', () => {
+    expect([...prChats([chat({ branch: 'renamed', hasPr: true, openPrNumber: 7, running: true })], opts).keys()]).toEqual(['org/app#7'])
+    expect(prChats([chat({})], opts).size).toBe(0)
+    expect(prChats([chat({ branch: 'other', running: true })], opts).size).toBe(0)
   })
 })

@@ -1,4 +1,4 @@
-import type { ChatCard } from '../copilot/chats'
+import type { ChatCard, PrChat } from '../copilot/chats'
 import { statusEmphasis, type CustomCard } from '../customCards'
 import { EMPHASIS_ORDER, type Card } from './dashboard'
 import { toMs } from './dates'
@@ -23,11 +23,22 @@ const ticketOf = (e: Entry) => (e.kind === 'pr' ? (e.card.ticket ?? `#${e.card.p
  * Mixes custom cards and Copilot chats in with a column's PR groups using the usual order: action → normal → dimmed, then by when
  * they were raised (oldest first unless newestFirst). A stack sorts by its best full card or chat, and groups keep
  * their relative order. Chats go in the stack of the PR they're built on (directly or via other chats); PRs continue
- * a stack before chats where both are built on the same card.
+ * a stack before chats where both are built on the same card. A PR card sorts by the more urgent of its own status and
+ * those of the chats inside it.
  */
-export function columnItems(groups: Card[][], custom: CustomCard[], newestFirst = false, chats: ChatCard[] = []): ColumnItem[] {
+export function columnItems(
+  groups: Card[][],
+  custom: CustomCard[],
+  newestFirst = false,
+  chats: ChatCard[] = [],
+  prChats: Map<string, PrChat[]> = new Map(),
+): ColumnItem[] {
   const better = (a: Key, b: Key) => a[0] - b[0] || (newestFirst ? b[1] - a[1] : a[1] - b[1])
   const chatKey = (chat: ChatCard): Key => [EMPHASIS_ORDER[chat.status.emphasis], toMs(chat.createdAt)]
+  const cardKey = (card: Card): Key => [
+    Math.min(EMPHASIS_ORDER[card.emphasis], ...(prChats.get(prKey(card.pr.repo, card.pr.number)) ?? []).map((c) => EMPHASIS_ORDER[c.status.emphasis])),
+    toMs(card.pr.createdAt),
+  ]
   const groupOf = new Map(groups.flatMap((cards, i) => cards.map((c): [string, number] => [prKey(c.pr.repo, c.pr.number), i])))
   const stacks: Entry[][] = groups.map((cards) => cards.map((card) => ({ kind: 'pr', card })))
   const chains = new Map<string, Entry[]>()
@@ -45,7 +56,7 @@ export function columnItems(groups: Card[][], custom: CustomCard[], newestFirst 
       key:
         stack
           .flatMap((e): Key[] =>
-            e.kind === 'chat' ? [chatKey(e.chat)] : e.card.linked ? [] : [[EMPHASIS_ORDER[e.card.emphasis], toMs(e.card.pr.createdAt)]],
+            e.kind === 'chat' ? [chatKey(e.chat)] : e.card.linked ? [] : [cardKey(e.card)],
           )
           .sort(better)[0] ?? ([3, 0] as Key),
     })),

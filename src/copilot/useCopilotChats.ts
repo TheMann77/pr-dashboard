@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CopilotChat } from './chats'
 import {
   folderPermission,
   folderPickerSupported,
   loadFolder,
+  loadGitFolders,
   pickFolder,
+  pickGitFolder,
   readChats,
   requestFolderPermission,
+  saveGitFolders,
   type ReadableDirectory,
 } from './readChats'
 
@@ -21,6 +24,10 @@ export interface CopilotChatsState {
   error: string | null
   choose: () => Promise<void>
   connect: () => Promise<void>
+  // Optional folders holding the repos, to tell exactly when a chat's branch has unpushed commits.
+  gitFolders: string[]
+  addGitFolder: () => Promise<void>
+  removeGitFolder: (index: number) => void
 }
 
 /** Polls the chosen .copilot folder (read-only) for chats while enabled. */
@@ -30,6 +37,8 @@ export function useCopilotChats(enabled: boolean): CopilotChatsState {
   const [permission, setPermission] = useState<PermissionState | null>(null)
   const [chats, setChats] = useState<CopilotChat[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [gitDirs, setGitDirs] = useState<{ dir: ReadableDirectory; permission: PermissionState }[]>([])
+  const gitGranted = useMemo(() => gitDirs.filter((g) => g.permission === 'granted').map((g) => g.dir), [gitDirs])
 
   useEffect(() => {
     if (!supported) return
@@ -38,6 +47,10 @@ export function useCopilotChats(enabled: boolean): CopilotChatsState {
       if (cancelled || !d) return
       setDir(d)
       setPermission(await folderPermission(d).catch(() => 'prompt' as const))
+    })
+    loadGitFolders().then(async (dirs) => {
+      const withPermission = await Promise.all(dirs.map(async (d) => ({ dir: d, permission: await folderPermission(d).catch(() => 'prompt' as const) })))
+      if (!cancelled) setGitDirs(withPermission)
     })
     return () => {
       cancelled = true
@@ -48,7 +61,7 @@ export function useCopilotChats(enabled: boolean): CopilotChatsState {
     if (!enabled || !dir || permission !== 'granted') return
     let cancelled = false
     const poll = () =>
-      readChats(dir)
+      readChats(dir, gitGranted)
         .then((c) => {
           if (cancelled) return
           setChats(c)
@@ -66,7 +79,7 @@ export function useCopilotChats(enabled: boolean): CopilotChatsState {
       cancelled = true
       clearInterval(id)
     }
-  }, [enabled, dir, permission])
+  }, [enabled, dir, permission, gitGranted])
 
   const choose = useCallback(async () => {
     try {
@@ -82,16 +95,45 @@ export function useCopilotChats(enabled: boolean): CopilotChatsState {
 
   const connect = useCallback(async () => {
     if (!dir) return choose()
-    setPermission(await requestFolderPermission(dir).catch(() => 'denied' as const))
-  }, [dir, choose])
+    if (permission !== 'granted') setPermission(await requestFolderPermission(dir).catch(() => 'denied' as const))
+    // Each folder asks separately; any the browser won't ask about from this click are asked on the next one.
+    const next = [...gitDirs]
+    for (const [i, g] of next.entries()) {
+      if (g.permission !== 'granted') next[i] = { ...g, permission: await requestFolderPermission(g.dir).catch(() => 'prompt' as const) }
+    }
+    setGitDirs(next)
+  }, [dir, permission, gitDirs, choose])
+
+  const addGitFolder = useCallback(async () => {
+    try {
+      const d = await pickGitFolder()
+      const next = [...gitDirs.filter((g) => g.dir.name !== d.name), { dir: d, permission: 'granted' as const }]
+      await saveGitFolders(next.map((g) => g.dir))
+      setGitDirs(next)
+    } catch (e) {
+      if ((e as DOMException).name !== 'AbortError') setError((e as Error).message)
+    }
+  }, [gitDirs])
+
+  const removeGitFolder = useCallback(
+    (index: number) => {
+      const next = gitDirs.filter((_, i) => i !== index)
+      saveGitFolders(next.map((g) => g.dir))
+      setGitDirs(next)
+    },
+    [gitDirs],
+  )
 
   return {
     supported,
     folderName: dir?.name ?? null,
-    needsConnect: enabled && supported && (!dir || permission !== 'granted'),
+    needsConnect: enabled && supported && (!dir || permission !== 'granted' || gitGranted.length < gitDirs.length),
     chats: enabled ? chats : null,
     error: enabled ? error : null,
     choose,
     connect,
+    gitFolders: gitDirs.map((g) => g.dir.name),
+    addGitFolder,
+    removeGitFolder,
   }
 }

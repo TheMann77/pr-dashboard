@@ -82,6 +82,10 @@ Chat cards show the ticket, description, status, a bot icon and when the chat st
 
 Stacks are one column, ordered so each card sits directly on what it's built on where possible. When several cards are built on the same one (a fork), PRs continue the stack before chats, then the oldest first; the others go above that branch with a small "↰ on PDJB-1234" label naming what they're built on. Cards built on the same PR but in different columns just show in their own column's stack. PRs from the other column are only added (as linked cards) when a card in the column is built on them. This relies on the app's undocumented storage, so may break if it changes; plan approvals aren't detected.
 
+**Chats on PR cards.** A chat whose branch is an open PR's head branch, or that created a still-open PR, shows as an inset strip inside that PR's card (in either column) while it needs input, is running, or has local changes that aren't on GitHub. The strip shows a bot icon, the chat's description and one of the chat statuses above; the tooltip adds "unpushed commits" or "uncommitted changes". An action strip highlights a dimmed card and counts towards the column's action count, and the card sorts by its most urgent strip. Local changes:
+- **Uncommitted**: the app's `workspace_changes_counts.stats_json` (`hasUncommitted` or non-zero counts).
+- **Unpushed**: by default, guessed from the event log: a successful `git commit`/`rebase`/`merge`/`cherry-pick`/`reset`/`revert`/`am` sets it and a successful `git push` clears it (commits made outside Copilot or pushes that fail inside a chain are missed). For an exact answer, Settings → Display → Copilot chats → "Git folders (optional)" takes read-only access to a folder containing the repos (e.g. `IdeaProjects`); the workspace's repo path is matched to it by folder name and `refs/heads/<branch>` (or `packed-refs`) is compared with `refs/remotes/origin/<branch>`. If they differ, it's unpushed unless the local commit appears in origin's reflog (the branch is just behind).
+
 ## Data fetching
 1. One summary query (aliases):
    - per repo: latest 50 PRs (for the ticket/PR numbers) and open PRs (light fields);

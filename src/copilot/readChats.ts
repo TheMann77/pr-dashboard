@@ -1,5 +1,6 @@
 import type { Database, SqlJsStatic } from 'sql.js'
-import { awaitingInput, runningFromLog, type CopilotChat } from './chats'
+import { awaitingInput, runningFromLog, unpushedFromLog, type CopilotChat } from './chats'
+import { gitUnpushed } from './git'
 import { applyWal } from './wal'
 
 // File System Access API pieces that TypeScript's DOM types don't include yet. Only read access is ever requested.
@@ -47,6 +48,13 @@ export async function pickFolder(): Promise<ReadableDirectory> {
   return dir
 }
 
+const GIT_KEY = 'gitFolders'
+export const loadGitFolders = () => idb<ReadableDirectory[] | undefined>('readonly', (s) => s.get(GIT_KEY)).then((d) => d ?? [], () => [])
+export const saveGitFolders = (dirs: ReadableDirectory[]) => idb('readwrite', (s) => s.put(dirs, GIT_KEY))
+
+/** Asks for a folder holding repos (or a repo), read-only. Must be called from a click. */
+export const pickGitFolder = async () => (await window.showDirectoryPicker!({ mode: 'read', id: 'git' })) as ReadableDirectory
+
 export const folderPermission = (dir: ReadableDirectory) => dir.queryPermission({ mode: 'read' })
 export const requestFolderPermission = (dir: ReadableDirectory) => dir.requestPermission({ mode: 'read' })
 export type { ReadableDirectory }
@@ -75,28 +83,50 @@ async function readFile(dir: FileSystemDirectoryHandle, name: string): Promise<U
 
 const EVENTS_TAIL_BYTES = 1_000_000
 
-async function readTail(dir: FileSystemDirectoryHandle, path: string[]): Promise<string> {
+type LogFlags = Pick<CopilotChat, 'needsInput' | 'running' | 'unpushed'>
+// What each session's event log said, by session, so a log is only read again once it changes.
+const logCache = new Map<string, { size: number; modified: number; flags: LogFlags }>()
+
+async function readLogFlags(dir: FileSystemDirectoryHandle, sessionId: string): Promise<LogFlags> {
   try {
-    let d = dir
-    for (const p of path.slice(0, -1)) d = await d.getDirectoryHandle(p)
-    const file = await (await d.getFileHandle(path[path.length - 1])).getFile()
-    const text = await file.slice(Math.max(0, file.size - EVENTS_TAIL_BYTES)).text()
-    return file.size > EVENTS_TAIL_BYTES ? text.slice(text.indexOf('\n') + 1) : text
+    const events = await (await dir.getDirectoryHandle('session-state')).getDirectoryHandle(sessionId)
+    const file = await (await events.getFileHandle('events.jsonl')).getFile()
+    const cached = logCache.get(sessionId)
+    if (cached && cached.size === file.size && cached.modified === file.lastModified) return cached.flags
+    const tail = await file.slice(Math.max(0, file.size - EVENTS_TAIL_BYTES)).text()
+    const log = file.size > EVENTS_TAIL_BYTES ? tail.slice(tail.indexOf('\n') + 1) : tail
+    const flags = { needsInput: awaitingInput(log), running: runningFromLog(log), unpushed: unpushedFromLog(log) }
+    logCache.set(sessionId, { size: file.size, modified: file.lastModified, flags })
+    return flags
   } catch {
-    return ''
+    return { needsInput: false, running: false, unpushed: false }
   }
 }
 
 const QUERY = `
   SELECT s.id, COALESCE(NULLIF(w.name, ''), s.title, '') AS name, p.github_owner || '/' || p.github_repo AS repo,
-         w.branch, COALESCE(w.last_diff_base_ref, w.provisional_base_ref, '') AS base_branch, p.default_branch, w.created_at, w.created_pr_number IS NOT NULL AS has_pr, s.is_running
+         w.branch, COALESCE(w.last_diff_base_ref, w.provisional_base_ref, '') AS base_branch, p.default_branch, w.created_at, w.created_pr_number IS NOT NULL AS has_pr, s.is_running,
+         CASE WHEN w.created_pr_state = 'open' THEN w.created_pr_number END AS open_pr, cc.stats_json, b.repo_path
   FROM workspaces w
   JOIN sessions s ON s.id = w.session_id
   JOIN projects p ON p.id = w.project_id
+  LEFT JOIN workspace_changes_counts cc ON cc.workspace_id = w.id
+  LEFT JOIN workspace_checkout_bindings b ON b.workspace_id = w.id
   WHERE w.archived_at IS NULL AND s.archived_at IS NULL AND p.github_repo IS NOT NULL`
 
-/** Reads the non-archived repository chats from a read-only snapshot of the Copilot app's database. */
-export async function readChats(dir: FileSystemDirectoryHandle): Promise<CopilotChat[]> {
+const hasUncommitted = (stats: unknown) => {
+  try {
+    return !!JSON.parse(String(stats)).hasUncommitted
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Reads the non-archived repository chats from a read-only snapshot of the Copilot app's database, plus their event
+ * logs. gitRoots are optional folders holding the repos, to check for unpushed commits exactly rather than from the log.
+ */
+export async function readChats(dir: FileSystemDirectoryHandle, gitRoots: FileSystemDirectoryHandle[] = []): Promise<CopilotChat[]> {
   const [SQL, db, wal] = await Promise.all([loadSqlJs(), readFile(dir, 'data.db'), readFile(dir, 'data.db-wal')])
   if (!db) throw new Error('data.db not found in the chosen folder.')
   let conn: Database | null = null
@@ -108,7 +138,7 @@ export async function readChats(dir: FileSystemDirectoryHandle): Promise<Copilot
     conn?.close()
   }
   const chats = rows.map(
-    ([sessionId, name, repo, branch, baseBranch, defaultBranch, createdAt, hasPr, running]): CopilotChat => ({
+    ([sessionId, name, repo, branch, baseBranch, defaultBranch, createdAt, hasPr, running, openPr, stats, repoPath]): CopilotChat => ({
       sessionId: String(sessionId),
       name: String(name),
       repo: String(repo),
@@ -117,16 +147,22 @@ export async function readChats(dir: FileSystemDirectoryHandle): Promise<Copilot
       defaultBranch: String(defaultBranch ?? 'main'),
       createdAt: String(createdAt),
       hasPr: !!hasPr,
+      openPrNumber: openPr == null ? null : Number(openPr),
       running: !!running,
       needsInput: false,
+      uncommitted: hasUncommitted(stats),
+      unpushed: false,
+      repoPath: String(repoPath ?? ''),
     }),
   )
-  const candidates = chats.filter((c) => !c.hasPr && !['main', 'master', c.defaultBranch].includes(c.branch))
+  // Chats without a PR yet, or with one that's still open.
+  const candidates = chats.filter((c) => (!c.hasPr || c.openPrNumber !== null) && !['main', 'master', c.defaultBranch].includes(c.branch))
   await Promise.all(
     candidates.map(async (c) => {
-      const log = await readTail(dir, ['session-state', c.sessionId, 'events.jsonl'])
-      c.needsInput = awaitingInput(log)
-      c.running ||= runningFromLog(log)
+      const [flags, unpushed] = await Promise.all([readLogFlags(dir, c.sessionId), gitUnpushed(gitRoots, c.repoPath, c.branch)])
+      c.needsInput = flags.needsInput
+      c.running ||= flags.running
+      c.unpushed = unpushed ?? flags.unpushed
     }),
   )
   return chats
