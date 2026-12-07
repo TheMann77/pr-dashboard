@@ -28,6 +28,8 @@ export interface CopilotChatsState {
   gitFolders: string[]
   addGitFolder: () => Promise<void>
   removeGitFolder: (index: number) => void
+  // Read the chats again now (and restart the poll timer).
+  refresh: () => void
 }
 
 /** Polls the chosen .copilot folder (read-only) for chats while enabled. */
@@ -37,6 +39,7 @@ export function useCopilotChats(enabled: boolean): CopilotChatsState {
   const [permission, setPermission] = useState<PermissionState | null>(null)
   const [chats, setChats] = useState<CopilotChat[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [refreshes, setRefreshes] = useState(0)
   const [gitDirs, setGitDirs] = useState<{ dir: ReadableDirectory; permission: PermissionState }[]>([])
   const gitGranted = useMemo(() => gitDirs.filter((g) => g.permission === 'granted').map((g) => g.dir), [gitDirs])
 
@@ -79,7 +82,9 @@ export function useCopilotChats(enabled: boolean): CopilotChatsState {
       cancelled = true
       clearInterval(id)
     }
-  }, [enabled, dir, permission, gitGranted])
+  }, [enabled, dir, permission, gitGranted, refreshes])
+
+  const refresh = useCallback(() => setRefreshes((n) => n + 1), [])
 
   const choose = useCallback(async () => {
     try {
@@ -135,5 +140,6 @@ export function useCopilotChats(enabled: boolean): CopilotChatsState {
     gitFolders: gitDirs.map((g) => g.dir.name),
     addGitFolder,
     removeGitFolder,
+    refresh,
   }
 }

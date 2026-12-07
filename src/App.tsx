@@ -121,7 +121,10 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         loading={loading}
         error={error}
         pausedUntil={pausedUntil}
-        onRefresh={refresh}
+        onRefresh={() => {
+          refresh()
+          copilot.refresh()
+        }}
         onSettings={() => setSettingsOpen({ tab: 'rules' })}
         onSignOut={onSignOut}
       />
