@@ -33,12 +33,14 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
   const [user, setUser] = useState(card?.user ?? '')
   const [description, setDescription] = useState(card?.description ?? '')
   const [link, setLink] = useState(card?.link ?? '')
-  const [status, setStatus] = useState<CustomCard['status']>(card?.status ?? (initialColumn === 'mine' ? 'waiting' : 'available'))
+  // New cards start without a status, so one has to be picked.
+  const [status, setStatus] = useState<CustomCard['status'] | null>(card?.status ?? null)
+  const [statusMissing, setStatusMissing] = useState(false)
   // Kept separately so switching to a built-in status and back doesn't lose the custom one being edited.
   const [custom, setCustom] = useState<CustomStatus>(
     card && !isBuiltinStatus(card.status) ? card.status : { label: '', colour: PALETTE[2], emphasis: 'normal' },
   )
-  const isCustom = !isBuiltinStatus(status)
+  const isCustom = status !== null && !isBuiltinStatus(status)
 
   // What was last filled in automatically, so it can be replaced when the ticket changes but typed text never is.
   const autoLink = useRef('')
@@ -90,6 +92,7 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
   const valid = (ticket.trim() || description.trim()) && (!isCustom || custom.label.trim())
   const save = () => {
     if (!valid) return
+    if (!status) return setStatusMissing(true)
     onSave({
       id: card?.id ?? crypto.randomUUID(),
       createdAt: card?.createdAt ?? new Date().toISOString(),
@@ -188,6 +191,11 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
                 {isCustom ? custom.label || 'Custom' : '+ Custom'}
               </button>
             </div>
+            {statusMissing && !status && (
+              <span className="field-error" role="alert">
+                Choose a status
+              </span>
+            )}
           </Field>
           {isCustom && (
             <div className="custom-status">
