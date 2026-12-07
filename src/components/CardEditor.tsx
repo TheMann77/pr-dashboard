@@ -1,6 +1,8 @@
-import { Trash2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { LoaderCircle, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { config } from '../config'
 import { isBuiltinStatus, type CardColumn, type CustomCard, type CustomStatus } from '../customCards'
+import { exactTicket, ticketLink } from '../github/ticketPr'
 import { STATUS_LABEL, type Emphasis, type MyStatus, type OtherStatus } from '../logic/status'
 
 const MY_STATUSES: MyStatus[] = ['draft', 'waiting', 'toAddress', 'queued', 'ready']
@@ -21,9 +23,11 @@ interface Props {
   onDelete: (id: string) => void
   onDeleteStatus: (label: string) => void
   onClose: () => void
+  // Title (without the ticket) of the latest merged PR for a ticket, to suggest a description.
+  findTitle?: (ticket: string) => Promise<string | null>
 }
 
-export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onDeleteStatus, onClose }: Props) {
+export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onDeleteStatus, onClose, findTitle }: Props) {
   const [column, setColumn] = useState<CardColumn>(card?.column ?? initialColumn)
   const [ticket, setTicket] = useState(card?.ticket ?? '')
   const [user, setUser] = useState(card?.user ?? '')
@@ -35,6 +39,43 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
     card && !isBuiltinStatus(card.status) ? card.status : { label: '', colour: PALETTE[2], emphasis: 'normal' },
   )
   const isCustom = !isBuiltinStatus(status)
+
+  // What was last filled in automatically, so it can be replaced when the ticket changes but typed text never is.
+  const autoLink = useRef('')
+  const autoDescription = useRef('')
+  const [searching, setSearching] = useState(false)
+  const [initialTicket] = useState(() => exactTicket(card?.ticket ?? '', config.ticketPrefix))
+  const ticketKey = exactTicket(ticket, config.ticketPrefix)
+
+  const changeTicket = (value: string) => {
+    setTicket(value)
+    const t = exactTicket(value, config.ticketPrefix)
+    if (t && (!link.trim() || link === autoLink.current)) {
+      autoLink.current = ticketLink(t)
+      setLink(autoLink.current)
+    }
+  }
+
+  useEffect(() => {
+    if (!ticketKey || ticketKey === initialTicket || !findTitle) return
+    let cancelled = false
+    const id = setTimeout(() => {
+      setSearching(true)
+      findTitle(ticketKey)
+        .then((title) => {
+          if (cancelled || !title) return
+          setDescription((d) => (!d.trim() || d === autoDescription.current ? title : d))
+          autoDescription.current = title
+        })
+        .catch(() => {})
+        .finally(() => !cancelled && setSearching(false))
+    }, 400)
+    return () => {
+      cancelled = true
+      clearTimeout(id)
+      setSearching(false)
+    }
+  }, [ticketKey, initialTicket, findTitle])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -98,7 +139,7 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
           </Field>
           <div className="field-row">
             <Field label="Ticket">
-              <input className="text-input mono" value={ticket} onChange={(e) => setTicket(e.target.value)} placeholder="PDJB-1234" autoFocus />
+              <input className="text-input mono" value={ticket} onChange={(e) => changeTicket(e.target.value)} placeholder="PDJB-1234" autoFocus />
             </Field>
             <Field label="User">
               <input className="text-input" value={user} onChange={(e) => setUser(e.target.value)} list="card-users" placeholder="Pick or type a name" />
@@ -109,7 +150,14 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
               </datalist>
             </Field>
           </div>
-          <Field label="Description">
+          <Field
+            label={
+              <>
+                Description
+                {searching && <LoaderCircle className="field-loading" aria-label="Looking for a merged PR" />}
+              </>
+            }
+          >
             <textarea className="text-input" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What's this about?" />
           </Field>
           <Field label="Link (optional)">
@@ -199,7 +247,7 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="field">
       <span className="field-label">{label}</span>

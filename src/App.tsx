@@ -23,6 +23,7 @@ import { TokenGate } from './components/TokenGate'
 import { chatCards, prChats } from './copilot/chats'
 import { useCopilotChats } from './copilot/useCopilotChats'
 import { resetDetailCache } from './github/fetchDashboard'
+import { findMergedTitle } from './github/ticketPr'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
 import { prKey } from './logic/stacks'
 import { applySettings, loadSettings, saveSettings, type Settings } from './settings'
@@ -95,6 +96,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         : [],
     [data, copilot.chats, cfg.ticketPrefix],
   )
+  const findTitle = useCallback((ticket: string) => findMergedTitle(token, cfg.repos, ticket, cfg.ticketPrefix), [token, cfg])
   const chatsInPrs = useMemo(
     () =>
       data && copilot.chats
@@ -185,6 +187,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
             updateCustomCards(editing.card ? customCards.map((c) => (c.id === card.id ? card : c)) : [...customCards, card])
           }}
           onDelete={(id) => updateCustomCards(customCards.filter((c) => c.id !== id))}
+          findTitle={findTitle}
           onClose={closeEditor}
         />
       )}
