@@ -19,8 +19,11 @@ export function repoLabel(repo: string, repos: string[], names: Record<string, s
   return name.slice(common.length) || name
 }
 
-/** "owner/name" from "owner/name" or a GitHub link to the repo; null if it isn't one. */
+/** "owner/name" from "owner/name" or a GitHub link to the repo or anything in it; null if it isn't one. */
 export function parseRepo(input: string): string | null {
-  const m = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i.exec(input.trim())
+  const s = input.trim()
+  const link = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i.exec(s)
+  const plain = /^([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/.exec(s)
+  const m = link ?? plain
   return m ? `${m[1]}/${m[2]}` : null
 }

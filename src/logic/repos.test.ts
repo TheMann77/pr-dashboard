@@ -21,6 +21,7 @@ describe('repos', () => {
     expect(parseRepo('https://github.com/org/repo/')).toBe('org/repo')
     expect(parseRepo('github.com/org/repo.git')).toBe('org/repo')
     expect(parseRepo('repo')).toBeNull()
-    expect(parseRepo('https://github.com/org/repo/pull/1')).toBeNull()
+    expect(parseRepo('https://github.com/org/repo/tree/main?tab=x')).toBe('org/repo')
+    expect(parseRepo('org/repo/pull/1')).toBeNull()
   })
 })

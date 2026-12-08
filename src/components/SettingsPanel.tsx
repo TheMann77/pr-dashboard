@@ -218,8 +218,9 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, on
       const name = await checkRepo(repo)
       setProject((p) => ({ ...p, repos: [...p.repos, name] }))
       setNewRepo('')
-    } catch {
-      setRepoError(`Couldn’t open ${repo}. Check the name, and that your token can read it.`)
+    } catch (e) {
+      const reason = e instanceof Error && e.message ? ` GitHub said: “${e.message}”` : ''
+      setRepoError(`Couldn’t open ${repo}. Check the name, and that your token can read it.${reason}`)
     } finally {
       setChecking(false)
     }
