@@ -21,7 +21,7 @@ export interface Prefs {
 export type Limits = Pick<DashboardConfig, 'ratioWindowWorkingDays' | 'inactivityDays' | 'thresholds'>
 
 /** Which repos to show and how their tickets look. */
-export type Project = Pick<DashboardConfig, 'repos' | 'ticketPrefix' | 'ticketUrl'>
+export type Project = Pick<DashboardConfig, 'repos' | 'repoNames' | 'ticketPrefix' | 'ticketUrl'>
 
 /** Per-browser overrides of the built-in config, edited in the settings panel. */
 export interface Settings {
@@ -56,7 +56,7 @@ export const defaultLimits = (): Limits => ({
   },
 })
 
-export const defaultProject = (): Project => ({ repos: [...config.repos], ticketPrefix: config.ticketPrefix, ticketUrl: config.ticketUrl })
+export const defaultProject = (): Project => ({ repos: [...config.repos], repoNames: { ...config.repoNames }, ticketPrefix: config.ticketPrefix, ticketUrl: config.ticketUrl })
 
 export const defaultSettings = (): Settings => ({
   people: { ...config.people },

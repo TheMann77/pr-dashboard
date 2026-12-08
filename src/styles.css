@@ -1415,11 +1415,23 @@ a {
   letter-spacing: 0.1em;
   color: var(--muted);
 }
+.repo-role {
+  width: 86px;
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+}
 .repo-main {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--teal);
+}
+.text-input.repo-name-input {
+  width: 130px;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 12px;
 }
 .text-input.prefix-input {
   width: 110px;

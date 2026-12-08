@@ -10,10 +10,10 @@ import { prKey } from '../logic/stacks'
 import { STATUS_LABEL } from '../logic/status'
 
 // The dashboard's repos; the first is the main one, so only PRs from the others get a repo tag.
-const Repos = createContext<string[]>([])
+const Repos = createContext<{ repos: string[]; names: Record<string, string> }>({ repos: [], names: {} })
 const RepoTag = ({ repo }: { repo: string }) => {
-  const repos = useContext(Repos)
-  return repo.toLowerCase() === repos[0]?.toLowerCase() ? null : <span className="repo-tag">{repoLabel(repo, repos)}</span>
+  const { repos, names } = useContext(Repos)
+  return repo.toLowerCase() === repos[0]?.toLowerCase() ? null : <span className="repo-tag">{repoLabel(repo, repos, names)}</span>
 }
 
 export function PrColumn({
@@ -33,6 +33,7 @@ export function PrColumn({
   showNumber = false,
   showDiff = false,
   repos,
+  repoNames,
 }: {
   title: string
   groups: Card[][]
@@ -52,6 +53,7 @@ export function PrColumn({
   showNumber?: boolean
   showDiff?: boolean
   repos: string[]
+  repoNames: Record<string, string>
 }) {
   const cards = groups.flat().filter((c) => !c.linked)
   const count = cards.length + custom.length + chats.length
@@ -79,7 +81,7 @@ export function PrColumn({
       />
     )
   return (
-    <Repos.Provider value={repos}>
+    <Repos.Provider value={{ repos, names: repoNames }}>
     <section className="column">
       <div className="column-head">
         <span className="section-label">{title}</span>

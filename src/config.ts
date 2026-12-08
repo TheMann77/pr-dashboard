@@ -56,6 +56,8 @@ export interface DashboardConfig {
   ticketPrefix: string
   // Link for a ticket, with the ticket added to the end. Empty for none.
   ticketUrl: string
+  // Custom short names for repos, by lowercase owner/name. Missing or empty uses the automatic one (see repoLabel).
+  repoNames: Record<string, string>
   ignoredUsers: string[]
   people: Record<string, Category>
   defaultCategory: Category
@@ -74,6 +76,7 @@ export const config: DashboardConfig = {
   repos: ['communitiesuk/prsdb-webapp', 'communitiesuk/prsdb-infra'],
   ticketPrefix: 'PDJB',
   ticketUrl: 'https://mhclgdigital.atlassian.net/browse/',
+  repoNames: {},
   ignoredUsers: ['yiddisherkop'],
   people: {
     AEPR: 'team',

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultRules, type Category, type Rules } from '../config'
-import { parseRepo } from '../logic/repos'
+import { parseRepo, repoLabel } from '../logic/repos'
 import { defaultLimits, defaultPrefs, defaultProject, defaultSettings, type Prefs, type Settings } from '../settings'
 
 type Choice = Category | 'ignore'
@@ -130,6 +130,10 @@ function DaysInput({ value, onChange, caption }: { value: number; onChange: (v: 
     </label>
   )
 }
+
+const withoutKey = (names: Record<string, string>, key: string) => Object.fromEntries(Object.entries(names).filter(([k]) => k !== key))
+const cleanNames = (names: Record<string, string>) =>
+  Object.fromEntries(Object.entries(names).flatMap(([k, v]) => (v.trim() ? [[k, v.trim()]] : [])))
 
 function Row({ label, hint, focus, children }: { label: string; hint: string; focus?: boolean; children: React.ReactNode }) {
   return (
@@ -368,22 +372,32 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, on
           <div className="pref-list">
             <section className="pref-group">
               <h3>Repositories</h3>
-              <p className="modal-hint">PRs from these repos are shown. PRs from any but the main one get a small tag with the repo’s name.</p>
+              <p className="modal-hint">PRs from these repos are shown. PRs from any but the main one get a small tag with the repo’s name. Type a name to change it, or leave it blank for the automatic one.</p>
               <div className="people-list">
                 {project.repos.map((repo, i) => (
                   <div className="person" key={repo}>
                     <span className="person-name mono">{repo}</span>
-                    {i === 0 ? (
-                      <span className="repo-main">Main</span>
-                    ) : (
-                      <button className="btn-ghost small" onClick={() => setProject({ ...project, repos: [repo, ...project.repos.filter((r) => r !== repo)] })}>
-                        Make main
-                      </button>
-                    )}
+                    <input
+                      className="text-input repo-name-input"
+                      value={project.repoNames[repo.toLowerCase()] ?? ''}
+                      onChange={(e) => setProject({ ...project, repoNames: { ...project.repoNames, [repo.toLowerCase()]: e.target.value } })}
+                      placeholder={repoLabel(repo, project.repos)}
+                      aria-label={`Name for ${repo}`}
+                      title="Name shown on tags and in the header"
+                    />
+                    <span className="repo-role">
+                      {i === 0 ? (
+                        <span className="repo-main">Main</span>
+                      ) : (
+                        <button className="btn-ghost small" onClick={() => setProject({ ...project, repos: [repo, ...project.repos.filter((r) => r !== repo)] })}>
+                          Make main
+                        </button>
+                      )}
+                    </span>
                     <button
                       className="icon-btn"
                       disabled={project.repos.length === 1}
-                      onClick={() => setProject({ ...project, repos: project.repos.filter((r) => r !== repo) })}
+                      onClick={() => setProject({ ...project, repos: project.repos.filter((r) => r !== repo), repoNames: withoutKey(project.repoNames, repo.toLowerCase()) })}
                       title={project.repos.length === 1 ? 'Add another repo before removing this one' : 'Remove'}
                       aria-label={`Remove ${repo}`}
                     >
@@ -509,7 +523,7 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, on
           <button className="btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={() => onSave({ ...fromRows(rows), prefs, rules, limits, project: { ...project, ticketUrl: project.ticketUrl.trim() } })}>
+          <button className="btn-primary" onClick={() => onSave({ ...fromRows(rows), prefs, rules, limits, project: { ...project, repoNames: cleanNames(project.repoNames), ticketUrl: project.ticketUrl.trim() } })}>
             Save
           </button>
         </div>

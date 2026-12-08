@@ -13,9 +13,10 @@ interface Props {
   onRefresh: () => void
   onSettings: () => void
   onSignOut: () => void
+  repoNames: Record<string, string>
 }
 
-export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRefresh, onSettings, onSignOut }: Props) {
+export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRefresh, onSettings, onSignOut, repoNames }: Props) {
   const weekday = now.toLocaleDateString('en-GB', { weekday: 'long' })
   const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -28,7 +29,7 @@ export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRe
           <div className="stat-multi">
             {(data?.latestPrs ?? []).map((p) => (
               <span key={p.repo}>
-                <span className="muted">{repoLabel(p.repo, data!.latestPrs.map((r) => r.repo))}</span> <span className="mono">#{p.number ?? '—'}</span>
+                <span className="muted">{repoLabel(p.repo, data!.latestPrs.map((r) => r.repo), repoNames)}</span> <span className="mono">#{p.number ?? '—'}</span>
               </span>
             ))}
           </div>

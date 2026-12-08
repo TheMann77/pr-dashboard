@@ -1,10 +1,15 @@
-/** Short repo names for labels, dropping a prefix shared by all of them: prsdb-webapp, prsdb-infra → webapp, infra. */
-export function repoLabel(repo: string, repos: string[]): string {
+/**
+ * Short repo names for labels: the custom name if set, otherwise the name without a prefix shared by all of them
+ * (prsdb-webapp, prsdb-infra → webapp, infra).
+ */
+export function repoLabel(repo: string, repos: string[], names: Record<string, string> = {}): string {
+  const custom = names[repo.toLowerCase()]?.trim()
+  if (custom) return custom
   const nameOf = (r: string) => r.split('/')[1] ?? r
   const name = nameOf(repo)
-  const names = repos.map(nameOf)
-  if (names.length < 2) return name
-  let common = names.reduce((a, b) => {
+  const all = repos.map(nameOf)
+  if (all.length < 2) return name
+  let common = all.reduce((a, b) => {
     let i = 0
     while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++
     return a.slice(0, i)

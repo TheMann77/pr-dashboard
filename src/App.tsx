@@ -124,6 +124,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         loading={loading}
         error={error}
         pausedUntil={pausedUntil}
+        repoNames={cfg.repoNames}
         onRefresh={() => {
           refresh()
           copilot.refresh()
@@ -154,6 +155,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           prChats={chatsInPrs}
           onConnectChats={copilot.needsConnect ? copilot.connect : undefined}
           repos={cfg.repos}
+          repoNames={cfg.repoNames}
           showNumber={settings.prefs.numberMine}
           showDiff={settings.prefs.diffMine}
         />
@@ -171,6 +173,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           onSettings={() => setSettingsOpen({ tab: 'rules', section: 'others' })}
           prChats={chatsInPrs}
           repos={cfg.repos}
+          repoNames={cfg.repoNames}
           showNumber={settings.prefs.numberOthers}
           showDiff={settings.prefs.diffOthers}
         />
