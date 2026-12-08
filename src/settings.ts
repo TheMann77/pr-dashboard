@@ -20,6 +20,9 @@ export interface Prefs {
 /** Numeric settings: the ratio window and colour thresholds. */
 export type Limits = Pick<DashboardConfig, 'ratioWindowWorkingDays' | 'inactivityDays' | 'thresholds'>
 
+/** Which repos to show and how their tickets look. */
+export type Project = Pick<DashboardConfig, 'repos' | 'ticketPrefix' | 'ticketUrl'>
+
 /** Per-browser overrides of the built-in config, edited in the settings panel. */
 export interface Settings {
   people: Record<string, Category>
@@ -27,6 +30,7 @@ export interface Settings {
   prefs: Prefs
   rules: Rules
   limits: Limits
+  project: Project
 }
 
 const STORAGE_KEY = 'pr-dashboard.settings.v1'
@@ -52,12 +56,15 @@ export const defaultLimits = (): Limits => ({
   },
 })
 
+export const defaultProject = (): Project => ({ repos: [...config.repos], ticketPrefix: config.ticketPrefix, ticketUrl: config.ticketUrl })
+
 export const defaultSettings = (): Settings => ({
   people: { ...config.people },
   ignoredUsers: [...config.ignoredUsers],
   prefs: defaultPrefs(),
   rules: { ...defaultRules },
   limits: defaultLimits(),
+  project: defaultProject(),
 })
 
 export function loadSettings(): Settings {
@@ -82,6 +89,7 @@ export function loadSettings(): Settings {
           nonDev: { ...d.thresholds.nonDev, ...l.thresholds?.nonDev },
         },
       },
+      project: { ...defaultProject(), ...s.project, ...(s.project?.repos?.length ? {} : { repos: defaultProject().repos }) },
     }
   } catch {
     return defaultSettings()
@@ -98,4 +106,5 @@ export const applySettings = (cfg: DashboardConfig, s: Settings): DashboardConfi
   people: s.people,
   ignoredUsers: s.ignoredUsers,
   rules: s.rules,
+  ...s.project,
 })

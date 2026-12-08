@@ -1,8 +1,7 @@
 import { LoaderCircle, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { config } from '../config'
 import { isBuiltinStatus, type CardColumn, type CustomCard, type CustomStatus } from '../customCards'
-import { exactTicket, ticketLink } from '../github/ticketPr'
+import { exactTicket } from '../github/ticketPr'
 import { STATUS_LABEL, type Emphasis, type MyStatus, type OtherStatus } from '../logic/status'
 
 const MY_STATUSES: MyStatus[] = ['draft', 'waiting', 'toAddress', 'queued', 'ready']
@@ -25,9 +24,12 @@ interface Props {
   onClose: () => void
   // Title (without the ticket) of the latest merged PR for a ticket, to suggest a description.
   findTitle?: (ticket: string) => Promise<string | null>
+  ticketPrefix: string
+  // A ticket's link is this with the ticket added; empty for no link.
+  ticketUrl: string
 }
 
-export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onDeleteStatus, onClose, findTitle }: Props) {
+export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onDeleteStatus, onClose, findTitle, ticketPrefix, ticketUrl }: Props) {
   const [column, setColumn] = useState<CardColumn>(card?.column ?? initialColumn)
   const [ticket, setTicket] = useState(card?.ticket ?? '')
   const [user, setUser] = useState(card?.user ?? '')
@@ -46,14 +48,14 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
   const autoLink = useRef('')
   const autoDescription = useRef('')
   const [searching, setSearching] = useState(false)
-  const [initialTicket] = useState(() => exactTicket(card?.ticket ?? '', config.ticketPrefix))
-  const ticketKey = exactTicket(ticket, config.ticketPrefix)
+  const [initialTicket] = useState(() => exactTicket(card?.ticket ?? '', ticketPrefix))
+  const ticketKey = exactTicket(ticket, ticketPrefix)
 
   const changeTicket = (value: string) => {
     setTicket(value)
-    const t = exactTicket(value, config.ticketPrefix)
-    if (t && (!link.trim() || link === autoLink.current)) {
-      autoLink.current = ticketLink(t)
+    const t = exactTicket(value, ticketPrefix)
+    if (t && ticketUrl.trim() && (!link.trim() || link === autoLink.current)) {
+      autoLink.current = ticketUrl.trim() + t
       setLink(autoLink.current)
     }
   }
@@ -142,7 +144,7 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
           </Field>
           <div className="field-row">
             <Field label="Ticket">
-              <input className="text-input mono" value={ticket} onChange={(e) => changeTicket(e.target.value)} placeholder="PDJB-1234" autoFocus />
+              <input className="text-input mono" value={ticket} onChange={(e) => changeTicket(e.target.value)} placeholder={ticketPrefix ? `${ticketPrefix}-1234` : 'Ticket'} autoFocus />
             </Field>
             <Field label="User">
               <input className="text-input" value={user} onChange={(e) => setUser(e.target.value)} list="card-users" placeholder="Pick or type a name" />

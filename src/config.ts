@@ -54,6 +54,8 @@ export const defaultRules: Rules = {
 export interface DashboardConfig {
   repos: string[]
   ticketPrefix: string
+  // Link for a ticket, with the ticket added to the end. Empty for none.
+  ticketUrl: string
   ignoredUsers: string[]
   people: Record<string, Category>
   defaultCategory: Category
@@ -71,6 +73,7 @@ export interface DashboardConfig {
 export const config: DashboardConfig = {
   repos: ['communitiesuk/prsdb-webapp', 'communitiesuk/prsdb-infra'],
   ticketPrefix: 'PDJB',
+  ticketUrl: 'https://mhclgdigital.atlassian.net/browse/',
   ignoredUsers: ['yiddisherkop'],
   people: {
     AEPR: 'team',

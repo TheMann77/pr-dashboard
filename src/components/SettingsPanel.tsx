@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultRules, type Category, type Rules } from '../config'
-import { defaultLimits, defaultPrefs, defaultSettings, type Prefs, type Settings } from '../settings'
+import { parseRepo } from '../logic/repos'
+import { defaultLimits, defaultPrefs, defaultProject, defaultSettings, type Prefs, type Settings } from '../settings'
 
 type Choice = Category | 'ignore'
-type Tab = 'rules' | 'display' | 'timings' | 'people'
+type Tab = 'rules' | 'display' | 'timings' | 'people' | 'repos'
 const TABS: { value: Tab; label: string }[] = [
   { value: 'rules', label: 'Rules' },
   { value: 'display', label: 'Display' },
   { value: 'timings', label: 'Timings' },
   { value: 'people', label: 'People' },
+  { value: 'repos', label: 'Repos' },
 ]
 type RuleSection = 'mine' | 'others' | 'both'
 /** Where to open settings: a tab, and optionally a section or setting on it to scroll to and highlight. */
@@ -164,6 +166,8 @@ interface Props {
     removeGitFolder: (index: number) => void
   }
   target?: SettingsTarget
+  // The repo's canonical "owner/name"; throws if the token can't read it.
+  checkRepo: (repo: string) => Promise<string>
   onSave: (s: Settings) => void
   onClose: () => void
 }
@@ -184,7 +188,7 @@ function fromRows(rows: Map<string, Choice>): Pick<Settings, 'people' | 'ignored
   return { people, ignoredUsers }
 }
 
-export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClose }: Props) {
+export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, onSave, onClose }: Props) {
   const [tab, setTab] = useState<Tab>(target?.tab ?? 'rules')
   const modalRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -195,6 +199,27 @@ export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClo
   const [rules, setRules] = useState(settings.rules)
   const [limits, setLimits] = useState(settings.limits)
   const [newLogin, setNewLogin] = useState('')
+  const [project, setProject] = useState(settings.project)
+  const [newRepo, setNewRepo] = useState('')
+  const [repoError, setRepoError] = useState<string | null>(null)
+  const [checking, setChecking] = useState(false)
+
+  const addRepo = async () => {
+    const repo = parseRepo(newRepo)
+    if (!repo) return setRepoError('Use owner/name, e.g. communitiesuk/prsdb-webapp, or a link to the repo.')
+    if (project.repos.some((r) => r.toLowerCase() === repo.toLowerCase())) return setRepoError(`${repo} is already added.`)
+    setRepoError(null)
+    setChecking(true)
+    try {
+      const name = await checkRepo(repo)
+      setProject((p) => ({ ...p, repos: [...p.repos, name] }))
+      setNewRepo('')
+    } catch {
+      setRepoError(`Couldn’t open ${repo}. Check the name, and that your token can read it.`)
+    } finally {
+      setChecking(false)
+    }
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -339,6 +364,83 @@ export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClo
           </div>
         )}
 
+        {tab === 'repos' && (
+          <div className="pref-list">
+            <section className="pref-group">
+              <h3>Repositories</h3>
+              <p className="modal-hint">PRs from these repos are shown. PRs from any but the main one get a small tag with the repo’s name.</p>
+              <div className="people-list">
+                {project.repos.map((repo, i) => (
+                  <div className="person" key={repo}>
+                    <span className="person-name mono">{repo}</span>
+                    {i === 0 ? (
+                      <span className="repo-main">Main</span>
+                    ) : (
+                      <button className="btn-ghost small" onClick={() => setProject({ ...project, repos: [repo, ...project.repos.filter((r) => r !== repo)] })}>
+                        Make main
+                      </button>
+                    )}
+                    <button
+                      className="icon-btn"
+                      disabled={project.repos.length === 1}
+                      onClick={() => setProject({ ...project, repos: project.repos.filter((r) => r !== repo) })}
+                      title={project.repos.length === 1 ? 'Add another repo before removing this one' : 'Remove'}
+                      aria-label={`Remove ${repo}`}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <form
+                className="add-person"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  addRepo()
+                }}
+              >
+                <input
+                  value={newRepo}
+                  onChange={(e) => {
+                    setNewRepo(e.target.value)
+                    setRepoError(null)
+                  }}
+                  placeholder="owner/name or a link to the repo"
+                />
+                <button type="submit" disabled={!newRepo.trim() || checking}>
+                  {checking ? 'Checking…' : 'Add'}
+                </button>
+              </form>
+              {repoError && (
+                <span className="field-error" role="alert">
+                  {repoError}
+                </span>
+              )}
+            </section>
+            <section className="pref-group">
+              <h3>Tickets</h3>
+              <Row label="Ticket prefix" hint="Tickets in PR titles look like this plus a number, e.g. PDJB-1234. Leave empty if PRs don’t have tickets.">
+                <input
+                  className="text-input mono prefix-input"
+                  value={project.ticketPrefix}
+                  onChange={(e) => setProject({ ...project, ticketPrefix: e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() })}
+                  placeholder="None"
+                  aria-label="Ticket prefix"
+                />
+              </Row>
+              <Row label="Ticket link" hint="A ticket’s link is this with the ticket added to the end. Filled in on new cards. Leave empty for no link.">
+                <input
+                  className="text-input url-input"
+                  value={project.ticketUrl}
+                  onChange={(e) => setProject({ ...project, ticketUrl: e.target.value })}
+                  placeholder="https://…/browse/"
+                  aria-label="Ticket link"
+                />
+              </Row>
+            </section>
+          </div>
+        )}
+
         {tab === 'people' && (
           <>
             <p className="modal-hint">
@@ -398,6 +500,7 @@ export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClo
               if (tab === 'rules') setRules({ ...defaultRules })
               if (tab === 'timings') setLimits(defaultLimits())
               if (tab === 'display') setPrefs(defaultPrefs())
+              if (tab === 'repos') setProject(defaultProject())
             }}
           >
             Reset to defaults
@@ -406,7 +509,7 @@ export function SettingsPanel({ settings, seen, me, chats, target, onSave, onClo
           <button className="btn-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={() => onSave({ ...fromRows(rows), prefs, rules, limits })}>
+          <button className="btn-primary" onClick={() => onSave({ ...fromRows(rows), prefs, rules, limits, project: { ...project, ticketUrl: project.ticketUrl.trim() } })}>
             Save
           </button>
         </div>

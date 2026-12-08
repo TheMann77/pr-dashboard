@@ -59,20 +59,24 @@ export function useDashboard(token: string, onAuthError: () => void, cfg: Dashbo
   }, [token, onAuthError])
 
   // Ignored users are filtered out while fetching (and in cached details), so changing them needs fresh details.
-  // A longer ratio window needs PRs from further back. Other settings only affect how fetched data is presented.
+  // A longer ratio window needs PRs from further back, and other repos need fetching. Other settings only affect how fetched data is presented.
   const ignoredKey = cfg.ignoredUsers.join(',')
   const lastIgnoredKey = useRef(ignoredKey)
   const lastWindow = useRef(cfg.ratioWindowWorkingDays)
+  const reposKey = cfg.repos.join(',')
+  const lastRepos = useRef(reposKey)
   useEffect(() => {
     cfgRef.current = cfg
     const ignoredChanged = ignoredKey !== lastIgnoredKey.current
     const windowChanged = cfg.ratioWindowWorkingDays !== lastWindow.current
-    if (!ignoredChanged && !windowChanged) return
+    const reposChanged = reposKey !== lastRepos.current
+    if (!ignoredChanged && !windowChanged && !reposChanged) return
     lastIgnoredKey.current = ignoredKey
     lastWindow.current = cfg.ratioWindowWorkingDays
+    lastRepos.current = reposKey
     if (ignoredChanged) resetPending.current = true
     refresh()
-  }, [cfg, ignoredKey, refresh])
+  }, [cfg, ignoredKey, reposKey, refresh])
 
   useEffect(() => {
     let last = 0

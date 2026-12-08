@@ -1373,6 +1373,14 @@ a {
   opacity: 0.4;
   cursor: default;
 }
+.btn-ghost.small {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
 .btn-primary {
   border: none;
   font-weight: 600;
@@ -1406,6 +1414,20 @@ a {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--muted);
+}
+.repo-main {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+}
+.text-input.prefix-input {
+  width: 110px;
+  flex-shrink: 0;
+}
+.text-input.url-input {
+  width: 300px;
+  flex-shrink: 0;
 }
 .field-error {
   font-size: 12px;

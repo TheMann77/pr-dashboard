@@ -1,14 +1,20 @@
 import { Bot, CornerLeftDown, ExternalLink, Plus, Settings } from 'lucide-react'
-import { config } from '../config'
+import { createContext, useContext } from 'react'
 import type { ChatCard, PrChat } from '../copilot/chats'
 import { isBuiltinStatus, statusEmphasis, statusLabel, type CustomCard } from '../customCards'
 import { columnItems, type StackEntry } from '../logic/columnItems'
 import { relativeTime } from '../logic/dates'
 import { EMPHASIS_ORDER, type Card } from '../logic/dashboard'
+import { repoLabel } from '../logic/repos'
 import { prKey } from '../logic/stacks'
 import { STATUS_LABEL } from '../logic/status'
 
-const repoShort = (repo: string) => repo.split('/')[1].replace(/^prsdb-/, '')
+// The dashboard's repos; the first is the main one, so only PRs from the others get a repo tag.
+const Repos = createContext<string[]>([])
+const RepoTag = ({ repo }: { repo: string }) => {
+  const repos = useContext(Repos)
+  return repo.toLowerCase() === repos[0]?.toLowerCase() ? null : <span className="repo-tag">{repoLabel(repo, repos)}</span>
+}
 
 export function PrColumn({
   title,
@@ -26,6 +32,7 @@ export function PrColumn({
   onConnectChats,
   showNumber = false,
   showDiff = false,
+  repos,
 }: {
   title: string
   groups: Card[][]
@@ -44,6 +51,7 @@ export function PrColumn({
   // Show the PR number and lines added/removed after the ticket.
   showNumber?: boolean
   showDiff?: boolean
+  repos: string[]
 }) {
   const cards = groups.flat().filter((c) => !c.linked)
   const count = cards.length + custom.length + chats.length
@@ -71,6 +79,7 @@ export function PrColumn({
       />
     )
   return (
+    <Repos.Provider value={repos}>
     <section className="column">
       <div className="column-head">
         <span className="section-label">{title}</span>
@@ -115,6 +124,7 @@ export function PrColumn({
         })}
       </div>
     </section>
+    </Repos.Provider>
   )
 }
 
@@ -195,7 +205,7 @@ function ChatCardView({ chat, now, on }: { chat: ChatCard; now: Date; on: string
     <div className={`card chat ${chat.status.emphasis}`} style={{ '--s': chat.status.colour } as React.CSSProperties} title={`Copilot chat · ${chat.branch}`}>
       <div className="card-top">
         <span className="ticket mono">{chat.ticket}</span>
-        {chat.repo.toLowerCase() !== config.repos[0].toLowerCase() && <span className="repo-tag">{repoShort(chat.repo)}</span>}
+        <RepoTag repo={chat.repo} />
         <StackOn on={on} />
         <span className="spacer" />
         <Bot className="chat-icon" aria-label="Copilot chat" />
@@ -248,7 +258,7 @@ function PrCard({
     >
       <div className="card-top">
         <span className="ticket mono">{card.ticket ?? `#${pr.number}`}</span>
-        {pr.repo !== config.repos[0] && <span className="repo-tag">{repoShort(pr.repo)}</span>}
+        <RepoTag repo={pr.repo} />
         {showNumber && card.ticket && <span className="pr-number mono">#{pr.number}</span>}
         {showDiff && pr.additions != null && pr.deletions != null && (
           <span className="diff mono" title={`${pr.additions} lines added, ${pr.deletions} removed`}>

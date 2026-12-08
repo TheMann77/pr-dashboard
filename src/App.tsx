@@ -23,6 +23,7 @@ import { TokenGate } from './components/TokenGate'
 import { chatCards, prChats } from './copilot/chats'
 import { useCopilotChats } from './copilot/useCopilotChats'
 import { resetDetailCache } from './github/fetchDashboard'
+import { checkRepo } from './github/repos'
 import { findMergedTitle } from './github/ticketPr'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
 import { prKey } from './logic/stacks'
@@ -89,25 +90,25 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
     () =>
       data && copilot.chats
         ? chatCards(copilot.chats, {
-            repos: config.repos,
+            repos: cfg.repos,
             ticketPrefix: cfg.ticketPrefix,
             openBranches: data.openBranches,
           })
         : [],
-    [data, copilot.chats, cfg.ticketPrefix],
+    [data, copilot.chats, cfg.repos, cfg.ticketPrefix],
   )
   const findTitle = useCallback((ticket: string) => findMergedTitle(token, cfg.repos, ticket, cfg.ticketPrefix), [token, cfg])
   const chatsInPrs = useMemo(
     () =>
       data && copilot.chats
         ? prChats(copilot.chats, {
-            repos: config.repos,
+            repos: cfg.repos,
             ticketPrefix: cfg.ticketPrefix,
             openBranches: data.openBranches,
             prTickets: new Map([...data.myGroups, ...data.otherGroups].flat().map((c) => [prKey(c.pr.repo, c.pr.number), c.ticket])),
           })
         : undefined,
-    [data, copilot.chats, cfg.ticketPrefix],
+    [data, copilot.chats, cfg.repos, cfg.ticketPrefix],
   )
   const seen = [
     ...(data?.leaderboard.map((e) => e.login) ?? []),
@@ -152,6 +153,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           chats={chats}
           prChats={chatsInPrs}
           onConnectChats={copilot.needsConnect ? copilot.connect : undefined}
+          repos={cfg.repos}
           showNumber={settings.prefs.numberMine}
           showDiff={settings.prefs.diffMine}
         />
@@ -168,11 +170,12 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           onEdit={(card) => setEditing({ column: card.column, card })}
           onSettings={() => setSettingsOpen({ tab: 'rules', section: 'others' })}
           prChats={chatsInPrs}
+          repos={cfg.repos}
           showNumber={settings.prefs.numberOthers}
           showDiff={settings.prefs.diffOthers}
         />
       </main>
-      <Leaderboard entries={data?.leaderboard ?? []} repos={config.repos} onSettings={() => setSettingsOpen({ tab: 'people' })} />
+      <Leaderboard entries={data?.leaderboard ?? []} repos={cfg.repos} onSettings={() => setSettingsOpen({ tab: 'people' })} />
       {editing && (
         <CardEditor
           card={editing.card}
@@ -188,6 +191,8 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           }}
           onDelete={(id) => updateCustomCards(customCards.filter((c) => c.id !== id))}
           findTitle={findTitle}
+          ticketPrefix={cfg.ticketPrefix}
+          ticketUrl={cfg.ticketUrl}
           onClose={closeEditor}
         />
       )}
@@ -198,6 +203,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           me={data?.me}
           chats={copilot}
           target={settingsOpen}
+          checkRepo={(repo) => checkRepo(token, repo)}
           onClose={closeSettings}
           onSave={(s: Settings) => {
             saveSettings(s)

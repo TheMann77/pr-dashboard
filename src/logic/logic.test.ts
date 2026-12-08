@@ -197,6 +197,7 @@ describe('tickets', () => {
     expect(parseTitle('Follow-up to PDJB-12 fix', 'PDJB')).toEqual({ ticket: 'PDJB-12', title: 'Follow-up to PDJB-12 fix' })
     expect(parseTitle('pdjb fix thing', 'PDJB')).toEqual({ ticket: null, title: 'pdjb fix thing' })
     expect(parseTitle('XPDJB-1: thing', 'PDJB').ticket).toBeNull()
+    expect(parseTitle('PDJB-1: thing', '')).toEqual({ ticket: null, title: 'PDJB-1: thing' })
   })
 
   it('finds the highest ticket', () => {

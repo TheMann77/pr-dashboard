@@ -2,15 +2,13 @@
 import { parseTitle } from '../logic/tickets'
 import { graphql } from './client'
 
-const JIRA_BROWSE = 'https://mhclgdigital.atlassian.net/browse/'
-
 /** The ticket if the input is exactly one, e.g. "pdjb 1234" → "PDJB-1234". */
 export function exactTicket(input: string, prefix: string): string | null {
+  if (!/^[A-Za-z0-9]+$/.test(prefix)) return null
   const m = new RegExp(`^${prefix}[^A-Za-z0-9]*(\\d+)$`, 'i').exec(input.trim())
   return m ? `${prefix}-${m[1]}` : null
 }
 
-export const ticketLink = (ticket: string) => JIRA_BROWSE + ticket
 
 export interface MergedPr {
   title: string

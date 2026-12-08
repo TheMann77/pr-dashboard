@@ -4,12 +4,14 @@ export interface ParsedTitle {
 }
 
 // "PDJB-2156", "pdjb 2030", "PDJB_2030", or a named placeholder like "PDJB-NONE". The prefix mustn't be part of a longer word.
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const ticketPattern = (prefix: string, flags: string) =>
-  new RegExp(`(?<![A-Za-z0-9])${prefix}(?:[^A-Za-z0-9]*(\\d+)|-([A-Za-z]+)(?![A-Za-z0-9]))`, flags)
+  new RegExp(`(?<![A-Za-z0-9])${escape(prefix)}(?:[^A-Za-z0-9]*(\\d+)|-([A-Za-z]+)(?![A-Za-z0-9]))`, flags)
 
 const formatTicket = (prefix: string, m: RegExpExecArray) => `${prefix}-${m[1] ?? m[2]}`.toUpperCase()
 
 export function parseTitle(title: string, prefix: string): ParsedTitle {
+  if (!prefix) return { ticket: null, title }
   const match = ticketPattern(prefix, 'i').exec(title)
   if (!match) return { ticket: null, title }
   const ticket = formatTicket(prefix, match)
@@ -22,6 +24,7 @@ export function parseTitle(title: string, prefix: string): ParsedTitle {
 
 /** Highest numeric ticket mentioned anywhere in the titles, e.g. "PDJB-2280". */
 export function highestTicket(titles: string[], prefix: string): string | null {
+  if (!prefix) return null
   const re = ticketPattern(prefix, 'gi')
   let max = -1
   for (const t of titles) {

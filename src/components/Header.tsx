@@ -1,6 +1,7 @@
 import { LogOut, RefreshCw, Settings } from 'lucide-react'
 import { relativeTime } from '../logic/dates'
 import type { Dashboard } from '../logic/dashboard'
+import { repoLabel } from '../logic/repos'
 
 interface Props {
   data?: Dashboard
@@ -13,8 +14,6 @@ interface Props {
   onSettings: () => void
   onSignOut: () => void
 }
-
-const repoShort = (repo: string) => repo.split('/')[1].replace(/^prsdb-/, '')
 
 export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRefresh, onSettings, onSignOut }: Props) {
   const weekday = now.toLocaleDateString('en-GB', { weekday: 'long' })
@@ -29,7 +28,7 @@ export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRe
           <div className="stat-multi">
             {(data?.latestPrs ?? []).map((p) => (
               <span key={p.repo}>
-                <span className="muted">{repoShort(p.repo)}</span> <span className="mono">#{p.number ?? '—'}</span>
+                <span className="muted">{repoLabel(p.repo, data!.latestPrs.map((r) => r.repo))}</span> <span className="mono">#{p.number ?? '—'}</span>
               </span>
             ))}
           </div>
