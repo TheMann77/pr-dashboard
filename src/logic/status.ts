@@ -24,7 +24,7 @@ export const STATUS_LABEL: Record<MyStatus | OtherStatus, string> = {
 }
 
 export function emphasisOf(status: MyStatus | OtherStatus): Emphasis {
-  if (status === 'toAddress' || status === 'responses' || status === 'requested') return 'action'
+  if (status === 'toAddress' || status === 'responses' || status === 'requested' || status === 'reviewing') return 'action'
   if (status === 'waiting' || status === 'awaiting' || status === 'reviewed' || status === 'inReview') return 'dim'
   return 'normal'
 }
