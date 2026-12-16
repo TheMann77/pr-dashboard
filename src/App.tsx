@@ -25,7 +25,7 @@ import { chatCards, prChats } from './copilot/chats'
 import { useCopilotChats } from './copilot/useCopilotChats'
 import { fetchViewer, resetDetailCache } from './github/fetchDashboard'
 import { checkRepo } from './github/repos'
-import { findMergedTitle } from './github/ticketPr'
+import { findTicketPr } from './github/ticketPr'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
 import { prKey } from './logic/stacks'
 import { applySettings, loadSettings, saveSettings, type Settings } from './settings'
@@ -126,7 +126,7 @@ function DashboardView({ token, tokenRetry, onSignOut, onChangeToken }: ViewProp
         : [],
     [data, copilot.chats, cfg.repos, cfg.ticketPrefix],
   )
-  const findTitle = useCallback((ticket: string) => findMergedTitle(token, cfg.repos, ticket, cfg.ticketPrefix), [token, cfg])
+  const findTicket = useCallback((ticket: string) => findTicketPr(token, cfg.repos, ticket, cfg.ticketPrefix), [token, cfg])
   const chatsInPrs = useMemo(
     () =>
       data && copilot.chats
@@ -224,7 +224,7 @@ function DashboardView({ token, tokenRetry, onSignOut, onChangeToken }: ViewProp
             updateCustomCards(editing.card ? customCards.map((c) => (c.id === card.id ? card : c)) : [...customCards, card])
           }}
           onDelete={(id) => updateCustomCards(customCards.filter((c) => c.id !== id))}
-          findTitle={findTitle}
+          findTicket={findTicket}
           ticketPrefix={cfg.ticketPrefix}
           ticketUrl={cfg.ticketUrl}
           onClose={closeEditor}

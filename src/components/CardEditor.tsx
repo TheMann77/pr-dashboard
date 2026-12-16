@@ -1,7 +1,7 @@
 import { LoaderCircle, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { isBuiltinStatus, type CardColumn, type CustomCard, type CustomStatus } from '../customCards'
-import { exactTicket } from '../github/ticketPr'
+import { exactTicket, type TicketPr } from '../github/ticketPr'
 import { STATUS_LABEL, type Emphasis, type MyStatus, type OtherStatus } from '../logic/status'
 
 const MY_STATUSES: MyStatus[] = ['draft', 'waiting', 'toAddress', 'queued', 'ready']
@@ -22,14 +22,14 @@ interface Props {
   onDelete: (id: string) => void
   onDeleteStatus: (label: string) => void
   onClose: () => void
-  // Title (without the ticket) of the latest merged PR for a ticket, to suggest a description.
-  findTitle?: (ticket: string) => Promise<string | null>
+  // The latest merged PR for a ticket, to suggest a description and (on others' cards) a user.
+  findTicket?: (ticket: string) => Promise<TicketPr | null>
   ticketPrefix: string
   // A ticket's link is this with the ticket added; empty for no link.
   ticketUrl: string
 }
 
-export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onDeleteStatus, onClose, findTitle, ticketPrefix, ticketUrl }: Props) {
+export function CardEditor({ card, column: initialColumn, users, customStatuses, onSave, onDelete, onDeleteStatus, onClose, findTicket, ticketPrefix, ticketUrl }: Props) {
   const [column, setColumn] = useState<CardColumn>(card?.column ?? initialColumn)
   const [ticket, setTicket] = useState(card?.ticket ?? '')
   const [user, setUser] = useState(card?.user ?? '')
@@ -47,6 +47,9 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
   // What was last filled in automatically, so it can be replaced when the ticket changes but typed text never is.
   const autoLink = useRef('')
   const autoDescription = useRef('')
+  const autoUser = useRef('')
+  // Who raised the ticket's PR. Only filled in on others' cards, so it's kept in case the column changes.
+  const [foundAuthor, setFoundAuthor] = useState<string | null>(null)
   const [searching, setSearching] = useState(false)
   const [initialTicket] = useState(() => exactTicket(card?.ticket ?? '', ticketPrefix))
   const ticketKey = exactTicket(ticket, ticketPrefix)
@@ -61,13 +64,16 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
   }
 
   useEffect(() => {
-    if (!ticketKey || ticketKey === initialTicket || !findTitle) return
+    if (!ticketKey || ticketKey === initialTicket || !findTicket) return
     let cancelled = false
     const id = setTimeout(() => {
       setSearching(true)
-      findTitle(ticketKey)
-        .then((title) => {
-          if (cancelled || !title) return
+      findTicket(ticketKey)
+        .then((found) => {
+          if (cancelled) return
+          setFoundAuthor(found?.author ?? null)
+          const title = found?.title
+          if (!title) return
           setDescription((d) => (!d.trim() || d === autoDescription.current ? title : d))
           autoDescription.current = title
         })
@@ -79,7 +85,16 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
       clearTimeout(id)
       setSearching(false)
     }
-  }, [ticketKey, initialTicket, findTitle])
+  }, [ticketKey, initialTicket, findTicket])
+
+  useEffect(() => {
+    const next = column === 'others' ? (foundAuthor ?? '') : ''
+    setUser((u) => {
+      if (u.trim() && u !== autoUser.current) return u
+      autoUser.current = next
+      return next
+    })
+  }, [foundAuthor, column])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -146,7 +161,14 @@ export function CardEditor({ card, column: initialColumn, users, customStatuses,
             <Field label="Ticket">
               <input className="text-input mono" value={ticket} onChange={(e) => changeTicket(e.target.value)} placeholder={ticketPrefix ? `${ticketPrefix}-1234` : 'Ticket'} autoFocus />
             </Field>
-            <Field label="User">
+            <Field
+              label={
+                <>
+                  User
+                  {searching && column === 'others' && <LoaderCircle className="field-loading" aria-label="Looking for a merged PR" />}
+                </>
+              }
+            >
               <input className="text-input" value={user} onChange={(e) => setUser(e.target.value)} list="card-users" placeholder="Pick or type a name" />
               <datalist id="card-users">
                 {users.map((u) => (
