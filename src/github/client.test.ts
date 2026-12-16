@@ -37,7 +37,7 @@ describe('graphql', () => {
     const body = { data: { repo0: null }, errors: [{ message: 'Resource protected by organization SAML enforcement.', extensions: { saml_failure: true } }] }
     const headers = { 'X-GitHub-SSO': `required; url=${url}` }
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200, headers })))
-    const error = await graphql('t', 'q').catch((e) => e)
+    const error = (await graphql('t', 'q').catch((e: unknown) => e)) as SsoError
     expect(error).toBeInstanceOf(SsoError)
     expect(error.url).toBe(url)
   })
