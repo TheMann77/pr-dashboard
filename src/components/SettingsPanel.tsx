@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultRules, type Category, type Rules } from '../config'
+import { GitHubAuthError } from '../github/client'
 import { parseRepo, repoLabel } from '../logic/repos'
 import { defaultLimits, defaultPrefs, defaultProject, defaultSettings, type Prefs, type Settings } from '../settings'
+import { TOKEN_URL } from './TokenGate'
 
 type Choice = Category | 'ignore'
 type Tab = 'rules' | 'display' | 'timings' | 'people' | 'repos'
@@ -172,6 +174,8 @@ interface Props {
   target?: SettingsTarget
   // The repo's canonical "owner/name"; throws if the token can't read it.
   checkRepo: (repo: string) => Promise<string>
+  /** Switches to a new token straight away, returning whose it is; throws if GitHub rejects it. */
+  changeToken: (token: string) => Promise<string>
   onSave: (s: Settings) => void
   onClose: () => void
 }
@@ -192,7 +196,7 @@ function fromRows(rows: Map<string, Choice>): Pick<Settings, 'people' | 'ignored
   return { people, ignoredUsers }
 }
 
-export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, onSave, onClose }: Props) {
+export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, changeToken, onSave, onClose }: Props) {
   const [tab, setTab] = useState<Tab>(target?.tab ?? 'rules')
   const modalRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -207,6 +211,19 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, on
   const [newRepo, setNewRepo] = useState('')
   const [repoError, setRepoError] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
+  const [newToken, setNewToken] = useState('')
+  const [tokenStatus, setTokenStatus] = useState<{ busy?: boolean; error?: string; login?: string }>({})
+
+  const replaceToken = async () => {
+    setTokenStatus({ busy: true })
+    try {
+      const login = await changeToken(newToken.trim())
+      setNewToken('')
+      setTokenStatus({ login })
+    } catch (e) {
+      setTokenStatus({ error: e instanceof GitHubAuthError ? 'That token was rejected by GitHub.' : e instanceof Error ? e.message : String(e) })
+    }
+  }
 
   const addRepo = async () => {
     const repo = parseRepo(newRepo)
@@ -452,6 +469,50 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, on
                   aria-label="Ticket link"
                 />
               </Row>
+            </section>
+            <section className="pref-group">
+              <h3>GitHub token</h3>
+              <p className="modal-hint">
+                {me ? <>Connected as <strong>{me}</strong>. </> : null}
+                Paste a new token to replace it. It’s checked with GitHub and used straight away, and stored only in this browser. Make a{' '}
+                <a href={TOKEN_URL} target="_blank" rel="noreferrer">
+                  fine-grained token
+                </a>{' '}
+                or a{' '}
+                <a href="https://github.com/settings/tokens" target="_blank" rel="noreferrer">
+                  classic token
+                </a>{' '}
+                with no scopes. If an organisation uses single sign-on, authorise the token for it too.
+              </p>
+              <form
+                className="add-person"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  replaceToken()
+                }}
+              >
+                <input
+                  type="password"
+                  value={newToken}
+                  onChange={(e) => {
+                    setNewToken(e.target.value)
+                    setTokenStatus({})
+                  }}
+                  placeholder="github_pat_… or ghp_…"
+                  aria-label="New GitHub token"
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+                <button type="submit" disabled={!newToken.trim() || tokenStatus.busy}>
+                  {tokenStatus.busy ? 'Checking…' : 'Replace'}
+                </button>
+              </form>
+              {tokenStatus.error && (
+                <span className="field-error" role="alert">
+                  {tokenStatus.error}
+                </span>
+              )}
+              {tokenStatus.login && <span className="field-ok">Now using {tokenStatus.login}’s token.</span>}
             </section>
           </div>
         )}

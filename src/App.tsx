@@ -23,7 +23,7 @@ import { SsoBanner } from './components/SsoBanner'
 import { TokenGate } from './components/TokenGate'
 import { chatCards, prChats } from './copilot/chats'
 import { useCopilotChats } from './copilot/useCopilotChats'
-import { resetDetailCache } from './github/fetchDashboard'
+import { fetchViewer, resetDetailCache } from './github/fetchDashboard'
 import { checkRepo } from './github/repos'
 import { findMergedTitle } from './github/ticketPr'
 import { columnSplit, ratioColour, sliderPosition } from './logic/ratio'
@@ -45,6 +45,14 @@ export default function App() {
     setToken(null)
   }, [])
 
+  // Checks the token with GitHub before switching to it, and returns whose it is.
+  const changeToken = useCallback(async (t: string) => {
+    const login = await fetchViewer(t)
+    localStorage.setItem(TOKEN_KEY, t)
+    setToken(t)
+    return login
+  }, [])
+
   if (!token) {
     return (
       <TokenGate
@@ -55,10 +63,10 @@ export default function App() {
       />
     )
   }
-  return <DashboardView token={token} onSignOut={signOut} />
+  return <DashboardView token={token} onSignOut={signOut} onChangeToken={changeToken} />
 }
 
-function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => void }) {
+function DashboardView({ token, onSignOut, onChangeToken }: { token: string; onSignOut: () => void; onChangeToken: (t: string) => Promise<string> }) {
   const [settings, setSettings] = useState(loadSettings)
   const [settingsOpen, setSettingsOpen] = useState<SettingsTarget | null>(null)
   const cfg = useMemo(() => applySettings(config, settings), [settings])
@@ -210,6 +218,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           chats={copilot}
           target={settingsOpen}
           checkRepo={(repo) => checkRepo(token, repo)}
+          changeToken={onChangeToken}
           onClose={closeSettings}
           onSave={(s: Settings) => {
             saveSettings(s)

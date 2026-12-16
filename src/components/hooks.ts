@@ -19,6 +19,7 @@ interface State {
 export function useDashboard(token: string, onAuthError: () => void, cfg: DashboardConfig) {
   const [state, setState] = useState<State>({ loading: true })
   const me = useRef<string | null>(null)
+  const meToken = useRef<string | null>(null)
   const inFlight = useRef(false)
   const queued = useRef(false)
   const resetPending = useRef(false)
@@ -39,11 +40,16 @@ export function useDashboard(token: string, onAuthError: () => void, cfg: Dashbo
         resetPending.current = false
         resetDetailCache()
       }
-      me.current ??= await fetchViewer(token)
+      // A new token may belong to someone else, so look the viewer up again and drop details fetched with the old one.
+      if (!me.current || meToken.current !== token) {
+        if (meToken.current !== null && meToken.current !== token) resetDetailCache()
+        me.current = await fetchViewer(token)
+        meToken.current = token
+      }
       const now = new Date()
       const c = cfgRef.current
       const historyStart = workingWindowStart(now, c.ratioWindowWorkingDays + c.ratioHistoryWorkingDays)
-      const raw = await fetchDashboard(token, me.current, historyStart, c)
+      const raw = await fetchDashboard(token, me.current!, historyStart, c)
       setState({ raw, loading: false, updatedAt: now })
     } catch (e) {
       if (e instanceof GitHubAuthError) onAuthError()

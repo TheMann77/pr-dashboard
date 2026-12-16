@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { GitHubAuthError } from '../github/client'
 import { fetchViewer } from '../github/fetchDashboard'
 
-const TOKEN_URL =
+export const TOKEN_URL =
   'https://github.com/settings/personal-access-tokens/new?name=PR%20dashboard&description=Read-only%20token%20for%20my%20PR%20dashboard'
 
 export function TokenGate({ onToken }: { onToken: (token: string) => void }) {
@@ -33,7 +33,7 @@ export function TokenGate({ onToken }: { onToken: (token: string) => void }) {
           <a href={TOKEN_URL} target="_blank" rel="noreferrer">
             fine-grained token
           </a>{' '}
-          with <em>public repositories (read-only)</em> access is enough. It's stored only in this browser.
+          with <em>public repositories (read-only)</em> access is enough. If your organisation uses single sign-on, authorise the token for it too. It's stored only in this browser.
         </p>
         <input
           type="password"
