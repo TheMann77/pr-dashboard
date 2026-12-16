@@ -474,7 +474,7 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, ch
               <h3>GitHub token</h3>
               <p className="modal-hint">
                 {me ? <>Connected as <strong>{me}</strong>. </> : null}
-                Paste a new token to replace it. It’s checked with GitHub and used straight away, and stored only in this browser. Make a{' '}
+                Paste a new token below and press Use token. It’s checked with GitHub and used straight away, and stored only in this browser. Make a{' '}
                 <a href={TOKEN_URL} target="_blank" rel="noreferrer">
                   fine-grained token
                 </a>{' '}
@@ -498,13 +498,13 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, ch
                     setNewToken(e.target.value)
                     setTokenStatus({})
                   }}
-                  placeholder="github_pat_… or ghp_…"
+                  placeholder="Paste a new token (github_pat_… or ghp_…)"
                   aria-label="New GitHub token"
                   spellCheck={false}
                   autoComplete="off"
                 />
                 <button type="submit" disabled={!newToken.trim() || tokenStatus.busy}>
-                  {tokenStatus.busy ? 'Checking…' : 'Replace'}
+                  {tokenStatus.busy ? 'Checking…' : 'Use token'}
                 </button>
               </form>
               {tokenStatus.error && (
