@@ -1782,15 +1782,28 @@ a {
   height: 18px;
   color: var(--red);
 }
-.sso-banner a {
+.sso-banner a,
+.sso-banner button {
   flex: none;
   padding: 5px 10px;
+  border: 0;
   border-radius: 6px;
   background: color-mix(in srgb, var(--red) 18%, transparent);
   color: var(--text);
+  font: inherit;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
 }
-.sso-banner a:hover {
+.sso-banner a:hover,
+.sso-banner button:hover {
   background: color-mix(in srgb, var(--red) 30%, transparent);
+}
+.sso-details {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  word-break: break-word;
 }

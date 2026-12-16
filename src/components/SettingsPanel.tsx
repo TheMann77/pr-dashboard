@@ -16,7 +16,7 @@ const TABS: { value: Tab; label: string }[] = [
 ]
 type RuleSection = 'mine' | 'others' | 'both'
 /** Where to open settings: a tab, and optionally a section or setting on it to scroll to and highlight. */
-export type SettingsTarget = { tab: Tab; section?: RuleSection | 'ratioWindow' }
+export type SettingsTarget = { tab: Tab; section?: RuleSection | 'ratioWindow' | 'token' }
 
 const PREFS: { key: 'splitFollowsRatio' | 'linkedStacks' | 'newestFirst'; label: string; hint: string }[] = [
   {
@@ -470,7 +470,7 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, ch
                 />
               </Row>
             </section>
-            <section className="pref-group">
+            <section className={`pref-group ${target?.section === 'token' ? 'focus' : ''}`}>
               <h3>GitHub token</h3>
               <p className="modal-hint">
                 {me ? <>Connected as <strong>{me}</strong>. </> : null}
@@ -512,7 +512,7 @@ export function SettingsPanel({ settings, seen, me, chats, target, checkRepo, ch
                   {tokenStatus.error}
                 </span>
               )}
-              {tokenStatus.login && <span className="field-ok">Now using {tokenStatus.login}’s token.</span>}
+              {tokenStatus.login && <span className="field-ok">Now using {tokenStatus.login}’s token. Refreshing the dashboard with it.</span>}
             </section>
           </div>
         )}

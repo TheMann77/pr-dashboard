@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { config } from './config'
 import { CardEditor } from './components/CardEditor'
 import {
@@ -45,13 +45,19 @@ export default function App() {
     setToken(null)
   }, [])
 
+  // Bumped when the same token is pasted again (e.g. after authorising it for SSO), which wouldn't otherwise refresh.
+  const [tokenRetry, setTokenRetry] = useState(0)
   // Checks the token with GitHub before switching to it, and returns whose it is.
-  const changeToken = useCallback(async (t: string) => {
-    const login = await fetchViewer(t)
-    localStorage.setItem(TOKEN_KEY, t)
-    setToken(t)
-    return login
-  }, [])
+  const changeToken = useCallback(
+    async (t: string) => {
+      const login = await fetchViewer(t)
+      localStorage.setItem(TOKEN_KEY, t)
+      if (t === token) setTokenRetry((n) => n + 1)
+      else setToken(t)
+      return login
+    },
+    [token],
+  )
 
   if (!token) {
     return (
@@ -63,14 +69,28 @@ export default function App() {
       />
     )
   }
-  return <DashboardView token={token} onSignOut={signOut} onChangeToken={changeToken} />
+  return <DashboardView token={token} tokenRetry={tokenRetry} onSignOut={signOut} onChangeToken={changeToken} />
 }
 
-function DashboardView({ token, onSignOut, onChangeToken }: { token: string; onSignOut: () => void; onChangeToken: (t: string) => Promise<string> }) {
+interface ViewProps {
+  token: string
+  tokenRetry: number
+  onSignOut: () => void
+  onChangeToken: (t: string) => Promise<string>
+}
+
+function DashboardView({ token, tokenRetry, onSignOut, onChangeToken }: ViewProps) {
   const [settings, setSettings] = useState(loadSettings)
   const [settingsOpen, setSettingsOpen] = useState<SettingsTarget | null>(null)
   const cfg = useMemo(() => applySettings(config, settings), [settings])
   const { data, error, loading, updatedAt, pausedUntil, sso, refresh } = useDashboard(token, onSignOut, cfg)
+  // A changed token refreshes by itself; the same one pasted again needs asking.
+  const lastRetry = useRef(tokenRetry)
+  useEffect(() => {
+    if (tokenRetry === lastRetry.current) return
+    lastRetry.current = tokenRetry
+    refresh()
+  }, [tokenRetry, refresh])
   const now = useNow()
   const ratio = data?.window.ratio ?? null
   const split = settings.prefs.splitFollowsRatio ? columnSplit(ratio, config.splitClamp) * 100 : 50
@@ -188,7 +208,7 @@ function DashboardView({ token, onSignOut, onChangeToken }: { token: string; onS
           showDiff={settings.prefs.diffOthers}
         />
       </main>
-      <SsoBanner searchBlocked={data?.searchBlocked ?? []} sso={sso} />
+      <SsoBanner token={token} searchBlocked={data?.searchBlocked ?? []} sso={sso} onTokenSettings={() => setSettingsOpen({ tab: 'repos', section: 'token' })} />
       <Leaderboard entries={data?.leaderboard ?? []} repos={cfg.repos} onSettings={() => setSettingsOpen({ tab: 'people' })} />
       {editing && (
         <CardEditor
