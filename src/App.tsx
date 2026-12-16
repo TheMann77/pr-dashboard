@@ -19,6 +19,7 @@ import { PrColumn } from './components/PrColumn'
 import { RatioGraph } from './components/RatioGraph'
 import { RatioSlider } from './components/RatioSlider'
 import { SettingsPanel, type SettingsTarget } from './components/SettingsPanel'
+import { SsoBanner } from './components/SsoBanner'
 import { TokenGate } from './components/TokenGate'
 import { chatCards, prChats } from './copilot/chats'
 import { useCopilotChats } from './copilot/useCopilotChats'
@@ -61,7 +62,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
   const [settings, setSettings] = useState(loadSettings)
   const [settingsOpen, setSettingsOpen] = useState<SettingsTarget | null>(null)
   const cfg = useMemo(() => applySettings(config, settings), [settings])
-  const { data, error, loading, updatedAt, pausedUntil, refresh } = useDashboard(token, onSignOut, cfg)
+  const { data, error, loading, updatedAt, pausedUntil, sso, refresh } = useDashboard(token, onSignOut, cfg)
   const now = useNow()
   const ratio = data?.window.ratio ?? null
   const split = settings.prefs.splitFollowsRatio ? columnSplit(ratio, config.splitClamp) * 100 : 50
@@ -124,6 +125,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
         loading={loading}
         error={error}
         pausedUntil={pausedUntil}
+        ssoBlocked={!!sso}
         repoNames={cfg.repoNames}
         onRefresh={() => {
           refresh()
@@ -178,6 +180,7 @@ function DashboardView({ token, onSignOut }: { token: string; onSignOut: () => v
           showDiff={settings.prefs.diffOthers}
         />
       </main>
+      <SsoBanner searchBlocked={data?.searchBlocked ?? []} sso={sso} />
       <Leaderboard entries={data?.leaderboard ?? []} repos={cfg.repos} onSettings={() => setSettingsOpen({ tab: 'people' })} />
       {editing && (
         <CardEditor

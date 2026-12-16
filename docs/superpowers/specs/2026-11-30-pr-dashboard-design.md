@@ -101,6 +101,7 @@ Stacks are one column, ordered so each card sits directly on what it's built on 
    - Refreshes are skipped while the tab is hidden.
    - If GitHub reports the rate limit is used up, refreshes pause until its reset time, and the header shows when they'll resume. Details fetched before the failure are still saved.
    - Transient failures (network errors, 5xx, GraphQL timeouts / "Something went wrong") are retried twice, after 1s and 3s. If a PR's detail query still fails, its last cached details are used, so one PR doesn't fail the whole refresh.
+   - Single sign-on: if an org needs SAML SSO and the token isn't authorised for it, GitHub fails repo reads (403 / `saml_failure`, with an `X-GitHub-SSO` header holding the authorisation link) but search just returns nothing. A failed read pauses nothing but shows "needs SSO authorisation" in the header and a red banner at the bottom with an "Authorise token" link from that header. To catch the silent case, the summary query also counts each repo's PRs via search; a repo whose latest PRs are readable but has 0 searchable PRs is search-blocked, so PRs raised and PRs reviewed show '—' and the banner explains that the counts, ratio and Due to review are missing, linking to token settings. The banner clears on the next successful refresh once the token is authorised.
 
 ## Future (supported by static hosting)
 Expandable sections can be computed client-side from GitHub history.

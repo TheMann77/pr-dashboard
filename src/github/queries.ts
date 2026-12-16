@@ -18,6 +18,7 @@ export const SUMMARY_QUERY = (repos: string[], me: string, windowStart: string) 
 
   return `query {
     ${repoBlocks}
+    ${repos.map((r, i) => `searchable${i}: search(type: ISSUE, first: 0, query: "is:pr repo:${r}") { issueCount }`).join('\n    ')}
     merged: search(type: ISSUE, first: 0, query: "is:pr author:${me} is:merged ${repoQ}") { issueCount }
     openReady: search(type: ISSUE, first: 0, query: "is:pr author:${me} is:open draft:false ${repoQ}") { issueCount }
     myRecent: search(type: ISSUE, first: 100, query: "is:pr author:${me} created:>=${windowStart} ${repoQ}") {

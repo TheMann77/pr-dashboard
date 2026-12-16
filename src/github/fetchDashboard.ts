@@ -1,6 +1,6 @@
 import type { DashboardConfig } from '../config'
 import type { CiState, Comment, PullRequest, RawDashboard, Reaction, Review, ReviewedPr, Thread, WindowPr } from '../types'
-import { GitHubAuthError, graphql, mapLimit, RateLimitError } from './client'
+import { GitHubAuthError, graphql, mapLimit, RateLimitError, SsoError } from './client'
 import { isSubmittedReview } from '../logic/status'
 import { clearDetailCache, isFresh, loadDetailCache, saveDetailCache, type CachedDetail } from './detailCache'
 import { PR_DETAIL_QUERY, REVIEWED_QUERY, SUMMARY_QUERY } from './queries'
@@ -215,7 +215,7 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
         data = await graphql(token, PR_DETAIL_QUERY, { owner, name, number })
       } catch (e) {
         // One PR failing shouldn't fail the whole refresh: show its last known details until the next one.
-        if (!previous || e instanceof GitHubAuthError || e instanceof RateLimitError) throw e
+        if (!previous || e instanceof GitHubAuthError || e instanceof RateLimitError || e instanceof SsoError) throw e
         return { ...previous.pr, ...live }
       }
       const pr = { ...mapPr(repo, data.repository.pullRequest, cfg.ignoredUsers, ci), ...live }
@@ -234,6 +234,9 @@ export async function fetchDashboard(token: string, me: string, windowStart: Dat
       latestPr: data.latest.nodes[0]?.number ?? null,
       recentTitles: data.latest.nodes.map((n) => n.title),
     })),
+    // Search silently leaves out repos in orgs whose SSO the token isn't authorised for, so a repo with PRs that
+    // search finds none of is blocked.
+    searchBlocked: repos.filter(({ data }, i) => data.latest.nodes.length > 0 && count(`searchable${i}`) === 0).map(({ repo }) => repo),
     allTime: { raised: count('merged') + count('openReady') },
     myRecentPrs: (summary.myRecent as Nodes<WindowPr>).nodes,
     reviewedPrs,

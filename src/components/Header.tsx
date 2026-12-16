@@ -10,13 +10,14 @@ interface Props {
   loading: boolean
   error?: string
   pausedUntil?: Date
+  ssoBlocked?: boolean
   onRefresh: () => void
   onSettings: () => void
   onSignOut: () => void
   repoNames: Record<string, string>
 }
 
-export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRefresh, onSettings, onSignOut, repoNames }: Props) {
+export function Header({ data, now, updatedAt, loading, error, pausedUntil, ssoBlocked, onRefresh, onSettings, onSignOut, repoNames }: Props) {
   const weekday = now.toLocaleDateString('en-GB', { weekday: 'long' })
   const date = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -43,7 +44,9 @@ export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRe
           <span className={`live-dot ${loading ? 'busy' : ''}`} />
           {error ? (
             <span title={error}>
-              {pausedUntil
+              {ssoBlocked
+                ? 'needs SSO authorisation'
+                : pausedUntil
                 ? `rate limited · resumes ${pausedUntil.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
                 : 'refresh failed'}
             </span>
@@ -68,8 +71,9 @@ export function Header({ data, now, updatedAt, loading, error, pausedUntil, onRe
             </button>
           </div>
         </div>
-        <Stat label="PRs raised" value={data?.allTime.raised ?? '—'} />
-        <Stat label="PRs reviewed" value={data?.allTime.reviewed ?? '—'} />
+        {/* Search can't see blocked repos, so their counts would look like real zeros. */}
+        <Stat label="PRs raised" value={data && !data.searchBlocked.length ? data.allTime.raised : '—'} />
+        <Stat label="PRs reviewed" value={data && !data.searchBlocked.length ? data.allTime.reviewed : '—'} />
       </div>
     </header>
   )

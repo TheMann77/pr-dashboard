@@ -1,5 +1,17 @@
 export class GitHubAuthError extends Error {}
 
+/** The token isn't authorised for an organisation's SAML single sign-on. */
+export class SsoError extends Error {
+  // GitHub's link for authorising this token, when it sends one.
+  readonly url: string | null
+  constructor(message: string, url: string | null) {
+    super(message)
+    this.url = url
+  }
+}
+
+const ssoUrl = (res: Response) => res.headers.get('x-github-sso')?.match(/url=([^;\s]+)/)?.[1] ?? null
+
 export class RateLimitError extends Error {
   readonly resetAt: Date
   constructor(message: string, resetAt: Date) {
@@ -46,11 +58,13 @@ async function graphqlOnce<T>(token: string, query: string, variables: Record<st
   if (!res.ok) {
     const message = `GitHub API error ${res.status}: ${await res.text()}`
     if (res.status >= 500) throw new TransientError(message)
+    if (res.status === 403 && res.headers.get('x-github-sso')?.startsWith('required')) throw new SsoError(message, ssoUrl(res))
     throw (res.status === 403 || res.status === 429 ? rateLimitError(res, message) : null) ?? new Error(message)
   }
-  const json = (await res.json()) as { data?: T; errors?: { message: string }[] }
+  const json = (await res.json()) as { data?: T; errors?: { message: string; extensions?: { saml_failure?: boolean } }[] }
   if (json.errors?.length) {
     const message = json.errors.map((e) => e.message).join('; ')
+    if (json.errors.some((e) => e.extensions?.saml_failure)) throw new SsoError(message, ssoUrl(res))
     if (/something went wrong|timed? ?out/i.test(message)) throw new TransientError(message)
     throw (/rate limit/i.test(message) ? rateLimitError(res, message) : null) ?? new Error(message)
   }

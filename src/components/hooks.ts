@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DashboardConfig } from '../config'
-import { GitHubAuthError, RateLimitError } from '../github/client'
+import { GitHubAuthError, RateLimitError, SsoError } from '../github/client'
 import { fetchDashboard, fetchViewer, resetDetailCache } from '../github/fetchDashboard'
 import { workingWindowStart } from '../logic/dates'
 import { buildDashboard } from '../logic/dashboard'
@@ -12,6 +12,8 @@ interface State {
   loading: boolean
   updatedAt?: Date
   pausedUntil?: Date
+  // Set when the last refresh failed because the token isn't authorised for an org's SSO.
+  sso?: { url: string | null }
 }
 
 export function useDashboard(token: string, onAuthError: () => void, cfg: DashboardConfig) {
@@ -48,7 +50,8 @@ export function useDashboard(token: string, onAuthError: () => void, cfg: Dashbo
       // Requests made while rate limited still fail, so wait for the reset rather than retrying every minute.
       const paused = e instanceof RateLimitError ? e.resetAt : undefined
       pausedUntil.current = paused?.getTime() ?? 0
-      setState((s) => ({ ...s, loading: false, pausedUntil: paused, error: e instanceof Error ? e.message : String(e) }))
+      const sso = e instanceof SsoError ? { url: e.url } : undefined
+      setState((s) => ({ ...s, loading: false, pausedUntil: paused, sso, error: e instanceof Error ? e.message : String(e) }))
     } finally {
       inFlight.current = false
       if (queued.current) {

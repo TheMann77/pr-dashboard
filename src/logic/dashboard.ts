@@ -24,6 +24,8 @@ export interface Dashboard {
   me: string
   currentTicket: string | null
   latestPrs: { repo: string; number: number | null }[]
+  // Repos GitHub search can't see, usually because the token isn't authorised for the org's SSO.
+  searchBlocked: string[]
   allTime: { raised: number; reviewed: number }
   window: { start: Date; raised: number; reviewed: number; ratio: number | null }
   // Rolling ratio now (index 0) and at the end of each previous working day.
@@ -97,6 +99,7 @@ export function buildDashboard(raw: RawDashboard, now: Date, cfg: DashboardConfi
       cfg.ticketPrefix,
     ),
     latestPrs: raw.repoLatest.map((r) => ({ repo: r.repo, number: r.latestPr })),
+    searchBlocked: raw.searchBlocked,
     allTime: { raised: raw.allTime.raised, reviewed: reviewedPrs.filter((p) => p.myReviewTimes.length > 0).length },
     window: { start, ...window },
     ratioHistory: ratioHistory(raw.myRecentPrs, reviewedPrs, now, cfg.ratioWindowWorkingDays, cfg.ratioHistoryWorkingDays),

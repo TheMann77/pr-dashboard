@@ -1750,3 +1750,42 @@ a {
     line-clamp: 1;
   }
 }
+
+/* ---------- SSO banner ---------- */
+.sso-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(760px, calc(100vw - 56px));
+  padding: 10px 16px;
+  border: 1px solid color-mix(in srgb, var(--red) 55%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card) 92%, var(--red));
+  box-shadow: 0 10px 30px rgb(0 0 0 / 45%);
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.sso-banner svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--red);
+}
+.sso-banner a {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.sso-banner a:hover {
+  background: color-mix(in srgb, var(--red) 30%, transparent);
+}

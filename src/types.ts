@@ -100,6 +100,8 @@ export interface OpenBranch {
 export interface RawDashboard {
   me: string
   repoLatest: { repo: string; latestPr: number | null; recentTitles: string[] }[]
+  // Repos GitHub search can't see (so the counts, ratio and Due to review are missing them).
+  searchBlocked: string[]
   allTime: { raised: number }
   myRecentPrs: WindowPr[]
   reviewedPrs: ReviewedPr[]
